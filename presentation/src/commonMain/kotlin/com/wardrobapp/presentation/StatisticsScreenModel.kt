@@ -71,7 +71,6 @@ class StatisticsScreenModel(
             attempt { source.counts() }
                 .onSuccess { read ->
                     counts = read
-                    val reopening = _state.value.openSections
                     _state.update {
                         it.copy(
                             loading = false,
@@ -95,11 +94,43 @@ class StatisticsScreenModel(
                     // opened, and these are already open. This runs on every return
                     // to the tab, so without it, opening a section, tapping through
                     // to a garment and coming back left it spinning forever.
-                    if (StatisticsSection.DUPLICATES in reopening) sweepForDuplicates()
-                    if (StatisticsSection.GAPS in reopening) lookForGaps()
+                    askForWhatIsOnScreen()
                 }
                 .onFailure { e -> _state.update { it.copy(loading = false, error = e.readableMessage()) } }
         }
+    }
+
+    /**
+     * Whether the page is drawing every section at once, as it does on a desktop.
+     *
+     * Not [StatisticsScreenState.openSections] with everything in it: that is
+     * what the reader opened, and it has to survive a visit to a wide window
+     * and back. This is only about what is on screen to be answered.
+     */
+    private var everySectionShown = false
+
+    /**
+     * The page has started, or stopped, drawing every section at once.
+     *
+     * It has to say so, because the slow sections are asked for by being opened,
+     * and on a desktop nobody opens anything. Until this existed nobody asked
+     * either: the counts were read, the two sections under them drew a spinner,
+     * and it turned for as long as the page was up.
+     */
+    fun onEverySectionShown(shown: Boolean) {
+        everySectionShown = shown
+        // Not before the counts are in: the read in flight empties both answers
+        // when it lands and then asks for them itself, so asking now would be
+        // asking twice for the most expensive thing on the page.
+        if (shown && !_state.value.loading) askForWhatIsOnScreen()
+    }
+
+    /** Go and find what the sections on screen have to say, where that is not known yet. */
+    private fun askForWhatIsOnScreen() {
+        val shown = if (everySectionShown) StatisticsSection.entries else _state.value.openSections
+
+        if (StatisticsSection.DUPLICATES in shown && _state.value.duplicates == null) sweepForDuplicates()
+        if (StatisticsSection.GAPS in shown && _state.value.gaps == null) lookForGaps()
     }
 
     /** Open or close one section of the page. */
@@ -113,12 +144,7 @@ class StatisticsScreenModel(
         // The sections that have to go and find their answer. Asked for here
         // rather than in `refresh` so that the cost falls on opening them, and only
         // the first time between one read of the wardrobe and the next.
-        if (opening && section == StatisticsSection.DUPLICATES && _state.value.duplicates == null) {
-            sweepForDuplicates()
-        }
-        if (opening && section == StatisticsSection.GAPS && _state.value.gaps == null) {
-            lookForGaps()
-        }
+        if (opening) askForWhatIsOnScreen()
     }
 
     /**

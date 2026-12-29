@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -184,6 +185,12 @@ fun StatisticsScreen(
     onGarmentOpened: (String) -> Unit,
     onBrandSortChanged: (BrandSort) -> Unit,
     onSectionTapped: (StatisticsSection) -> Unit,
+    /**
+     * Every section is on screen at once, or no longer is. Not optional, though
+     * only a wide window calls it: left out, the slow sections wait there to be
+     * opened by somebody who has nothing to tap.
+     */
+    onEverySectionShown: (Boolean) -> Unit,
     onGapAddRequested: (PhantomGarment) -> Unit,
     onRetry: () -> Unit,
     /**
@@ -246,6 +253,7 @@ fun StatisticsScreen(
                 onLinkRequested = onLinkRequested,
                 onGarmentOpened = onGarmentOpened,
                 onBrandSortChanged = onBrandSortChanged,
+                onEverySectionShown = onEverySectionShown,
                 onGapAddRequested = onGapAddRequested,
             )
 
@@ -525,7 +533,9 @@ private fun EmptyWardrobe() {
  *
  * Which sections exist, and the order, are the phone's; only their arrangement
  * differs. The open sections the model remembers are ignored here and kept, so
- * going back to the phone's width finds them as they were left.
+ * going back to the phone's width finds them as they were left -- which is also
+ * why the model is told that everything is showing, rather than left to work it
+ * out from what has been opened.
  */
 @Composable
 private fun ExpandedBody(
@@ -539,8 +549,16 @@ private fun ExpandedBody(
     onLinkRequested: (WardrobeLink?) -> Unit,
     onGarmentOpened: (String) -> Unit,
     onBrandSortChanged: (BrandSort) -> Unit,
+    onEverySectionShown: (Boolean) -> Unit,
     onGapAddRequested: (PhantomGarment) -> Unit,
 ) {
+    // Taken back on the way out, so a window dragged down to a phone's width goes
+    // back to paying only for the sections somebody opens.
+    DisposableEffect(Unit) {
+        onEverySectionShown(true)
+        onDispose { onEverySectionShown(false) }
+    }
+
     Column(
         modifier = Modifier
             .testTag(STATISTICS_PAGE)

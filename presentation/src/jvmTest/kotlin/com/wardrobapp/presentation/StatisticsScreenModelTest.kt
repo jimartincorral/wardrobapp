@@ -110,6 +110,44 @@ class StatisticsScreenModelTest {
     }
 
     @Test
+    fun `a page showing everything asks for all of it, with nothing opened`() = runTest {
+        // The desktop's page. Every section is drawn open and none is a button,
+        // so waiting for a tap left both of these spinning forever.
+        val source = FakeSource()
+        val model = StatisticsScreenModel(this, source)
+        model.onEverySectionShown(true)
+        advanceUntilIdle()
+
+        assertNotNull(model.state.value.duplicates)
+        assertNotNull(model.state.value.gaps)
+        assertEquals(1, source.sweeps, "shown while the counts were being read, and asked for once")
+        assertEquals(1, source.gapSearches)
+        assertEquals(emptySet(), model.state.value.openSections, "nobody opened anything")
+
+        model.refresh()
+        advanceUntilIdle()
+        assertNotNull(model.state.value.duplicates, "coming back to the page fills them in again")
+        assertEquals(2, source.sweeps)
+    }
+
+    @Test
+    fun `a window widened after the counts are in asks then, and one narrowed stops asking`() = runTest {
+        val source = FakeSource()
+        val model = StatisticsScreenModel(this, source)
+        advanceUntilIdle()
+        assertEquals(0, source.sweeps)
+
+        model.onEverySectionShown(true)
+        advanceUntilIdle()
+        assertEquals(1, source.sweeps)
+
+        model.onEverySectionShown(false)
+        model.refresh()
+        advanceUntilIdle()
+        assertEquals(1, source.sweeps, "a phone's width pays for what is opened, and nothing is")
+    }
+
+    @Test
     fun `a failed sweep empties its section without failing the page`() = runTest {
         val source = FakeSource().apply { failSweep = true }
         val model = StatisticsScreenModel(this, source)

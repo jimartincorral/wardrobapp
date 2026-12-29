@@ -88,6 +88,7 @@ class StatisticsScreenTest {
                 onGarmentOpened = { opened = it },
                 onBrandSortChanged = {},
                 onSectionTapped = { tapped = it },
+                onEverySectionShown = {},
                 onGapAddRequested = { wanted = it },
                 onRetry = {},
             )

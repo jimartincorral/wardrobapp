@@ -519,6 +519,7 @@ class Screens(
             onGarmentOpened = { navigator.open(Destination.Garment(it)) },
             onBrandSortChanged = model::onBrandSortChanged,
             onSectionTapped = model::onSectionTapped,
+            onEverySectionShown = model::onEverySectionShown,
             onGapAddRequested = { navigator.open(Destination.GarmentAdd(wanted = it)) },
             onRetry = model::refresh,
         )

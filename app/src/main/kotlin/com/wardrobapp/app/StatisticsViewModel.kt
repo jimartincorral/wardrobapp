@@ -44,6 +44,7 @@ class StatisticsViewModel(container: AppContainer) : ViewModel() {
 
     fun refresh() = model.refresh()
     fun onSectionTapped(section: StatisticsSection) = model.onSectionTapped(section)
+    fun onEverySectionShown(shown: Boolean) = model.onEverySectionShown(shown)
     fun onCategoryTapped(category: String) = model.onCategoryTapped(category)
     fun onBrandSortChanged(sort: BrandSort) = model.onBrandSortChanged(sort)
 }
