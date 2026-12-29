@@ -57,14 +57,21 @@ enum class Occasion(val id: String) {
  * `Date.getMonth()` and `Calendar.MONTH` hand over, so neither caller has to
  * remember to shift it.
  *
+ * [hemisphere] arrives the same way and for the same reason. Below the equator
+ * the year is the same four seasons half a year out of step, so it is this
+ * season's [opposite][Season.opposite] rather than a second table of months.
+ *
  * Never returns [Season.ALL_SEASON]: that is a property a garment can have, not
  * a time of year it can be.
  */
-fun seasonOfMonth(monthZeroBased: Int): Season = when (monthZeroBased) {
-    in 2..4 -> Season.SPRING
-    in 5..7 -> Season.SUMMER
-    in 8..10 -> Season.FALL
-    else -> Season.WINTER
+fun seasonOfMonth(monthZeroBased: Int, hemisphere: Hemisphere): Season {
+    val northern = when (monthZeroBased) {
+        in 2..4 -> Season.SPRING
+        in 5..7 -> Season.SUMMER
+        in 8..10 -> Season.FALL
+        else -> Season.WINTER
+    }
+    return if (hemisphere == Hemisphere.SOUTHERN) northern.opposite ?: northern else northern
 }
 
 /** What the user asked for, if anything. */

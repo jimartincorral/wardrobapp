@@ -28,9 +28,7 @@ import com.wardrobapp.domain.importGarmentFromUrl
 import com.wardrobapp.domain.safeImportUrl
 import com.wardrobapp.domain.SuggestionPreferences
 import com.wardrobapp.domain.mergeStructuredTags
-import com.wardrobapp.domain.seasonOfMonth
 import com.wardrobapp.presentation.OutfitsScreenState.Suggestion
-import java.util.Calendar
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineDispatcher
@@ -201,7 +199,7 @@ class DatabaseStatisticsSource(
     override suspend fun gaps() = withContext(io) {
         // The clock is read here, on the side that holds the wardrobe; the
         // analysis only sees the season.
-        gaps.analyze(currentSeason = seasonOfMonth(Calendar.getInstance().get(Calendar.MONTH)))
+        gaps.analyze(currentSeason = seasonNow())
     }
 
     /**
@@ -228,7 +226,7 @@ class DatabaseOutfitsSource(
             // The season the wardrobe is judged against when none is picked, and
             // the dice: read here because this is the side allowed a clock and a
             // random source. The engine only ever sees the answers.
-            currentSeason = seasonOfMonth(Calendar.getInstance().get(Calendar.MONTH)),
+            currentSeason = seasonNow(),
             random = { Random.nextDouble() },
             options = GenerateSuggestionsOptions(
                 count = request.count,
@@ -587,7 +585,7 @@ class DatabaseShoppingCheckSource(
     override suspend fun outfitsWith(wanted: PhantomGarment): List<SuggestedOutfit> = withContext(io) {
         suggestions.suggestAround(
             wanted,
-            currentSeason = seasonOfMonth(Calendar.getInstance().get(Calendar.MONTH)),
+            currentSeason = seasonNow(),
             random = { Random.nextDouble() },
             count = SHOPPING_CHECK_OUTFITS,
         )
