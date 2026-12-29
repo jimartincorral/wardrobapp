@@ -49,8 +49,8 @@ class GlyphVectorsTest {
 
     @Test
     fun `every glyph builds, at the size the drawables were`() {
-        // Twenty-three, as art/glyphs holds; GlyphSourcesTest checks the names.
-        assertEquals(23, glyphs.size)
+        // As many as art/glyphs holds; GlyphSourcesTest checks the names.
+        assertEquals(24, glyphs.size)
 
         for ((name, glyph) in glyphs) {
             assertEquals(24.dp, glyph.defaultWidth, name)
