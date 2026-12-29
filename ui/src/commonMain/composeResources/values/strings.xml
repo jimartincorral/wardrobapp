@@ -264,6 +264,8 @@
     <string name="outfit_missing">That outfit is no longer saved.</string>
     <string name="outfit_unreadable">Couldn't read this outfit</string>
     <string name="outfit_rate">How was it?</string>
+    <string name="outfit_swap">Swap %1$s for something else</string>
+    <string name="outfit_swap_nothing">You own nothing else that fits here.</string>
     <string name="error_rating_not_saved">That rating could not be saved.</string>
     <string name="error_outfit_not_deleted">That outfit could not be deleted.</string>
     <string name="outfit_untitled">Outfit</string>

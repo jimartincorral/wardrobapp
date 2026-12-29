@@ -41,6 +41,7 @@ class TasteTrainingScreenModelTest {
             requests += request
             return rounds.removeFirstOrNull() ?: emptyList()
         }
+        override suspend fun swap(request: SwapRequest): Suggestion? = error("Training does not swap")
         override suspend fun saved(includeArchived: Boolean) = SavedOutfits(emptyList(), 0)
         override suspend fun keep(suggestion: Suggestion) = log("keep ${suggestion.id}")
         override suspend fun rate(suggestion: Suggestion, rating: Int) = log("rate ${suggestion.id} $rating")

@@ -34,7 +34,8 @@ the page.
 **Get outfit ideas.** **Suggest outfits** builds outfits from your whole
 wardrobe, or around one garment you are not sure how to wear ("what goes with
 this?"). It takes colours, seasons and occasions into account, and each idea
-says why it was suggested.
+says why it was suggested. If one piece is wrong, tap the arrows under it to
+swap it for the next best thing you own and keep the rest.
 
 **Teach it your taste.** Rate the ideas, and the app learns which garments go
 together for you, which ones you never reach for, and which colour combinations

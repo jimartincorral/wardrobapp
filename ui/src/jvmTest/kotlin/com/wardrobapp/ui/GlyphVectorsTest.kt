@@ -25,6 +25,7 @@ class GlyphVectorsTest {
         "Archive" to GlyphVectors.Archive,
         "AutoAwesome" to GlyphVectors.AutoAwesome,
         "AutoFixHigh" to GlyphVectors.AutoFixHigh,
+        "Autorenew" to GlyphVectors.Autorenew,
         "Bookmark" to GlyphVectors.Bookmark,
         "BookmarkBorder" to GlyphVectors.BookmarkBorder,
         "ChevronRight" to GlyphVectors.ChevronRight,

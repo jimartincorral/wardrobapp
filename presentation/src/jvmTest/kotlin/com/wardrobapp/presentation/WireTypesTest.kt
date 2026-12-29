@@ -276,7 +276,15 @@ class WireTypesTest {
             ),
         )
         add(SavedOutfits(outfits = listOf(outfit), archivedCount = 2))
-        add(OutfitsScreenState.Suggestion(id = "s1", outfit = suggested, rating = 5, saved = true))
+        add(OutfitsScreenState.Suggestion(id = "s1", outfit = suggested, rating = 5, saved = true, swappedOnCard = "s0"))
+        add(
+            SwapRequest(
+                filters = OutfitFilters(seasons = listOf(Season.WINTER), occasion = Occasion.WORK),
+                garmentIds = listOf("g1", "g2"),
+                replacedId = "g2",
+                tried = listOf("g2", "g3"),
+            ),
+        )
         add(BackgroundEdit(images = listOf("photos/a.jpg"), cutouts = listOf("photos/a-cut.png"), discardable = "photos/old.png"))
         add(
             GarmentFormState(

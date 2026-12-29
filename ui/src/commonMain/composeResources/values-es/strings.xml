@@ -209,6 +209,8 @@
     <string name="outfit_missing">Ese atuendo ya no está guardado.</string>
     <string name="outfit_unreadable">No se pudo leer este atuendo</string>
     <string name="outfit_rate">¿Qué tal quedó?</string>
+    <string name="outfit_swap">Cambiar %1$s por otra cosa</string>
+    <string name="outfit_swap_nothing">No tienes nada más que encaje aquí.</string>
     <string name="error_rating_not_saved">No se pudo guardar esa valoración.</string>
     <string name="error_outfit_not_deleted">No se pudo eliminar ese atuendo.</string>
     <string name="outfit_untitled">Atuendo</string>

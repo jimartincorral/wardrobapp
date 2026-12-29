@@ -8,10 +8,10 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
  * The icons Material's core set does not carry.
  *
  * This app depends on `material-icons-core`, which is about thirty glyphs. The
- * design asks for more than that, and twenty-three of them -- `tune`, `grid_view`,
+ * design asks for more than that, and two dozen of them -- `tune`, `grid_view`,
  * `auto_awesome`, `chevron_right` and the rest -- live only in
  * `material-icons-extended`, a dependency that carries every glyph Google has
- * ever drawn. Adding it to obtain twenty-three of them is a trade this project
+ * ever drawn. Adding it to obtain two dozen of them is a trade this project
  * has refused before, for the same reason each time.
  *
  * So they are vendored instead: the same Apache-licensed 24px sources, kept as
@@ -35,6 +35,7 @@ object Glyph {
     val Archive: Painter @Composable get() = rememberVectorPainter(GlyphVectors.Archive)
     val AutoAwesome: Painter @Composable get() = rememberVectorPainter(GlyphVectors.AutoAwesome)
     val AutoFixHigh: Painter @Composable get() = rememberVectorPainter(GlyphVectors.AutoFixHigh)
+    val Autorenew: Painter @Composable get() = rememberVectorPainter(GlyphVectors.Autorenew)
     val Bookmark: Painter @Composable get() = rememberVectorPainter(GlyphVectors.Bookmark)
     val BookmarkBorder: Painter
         @Composable get() = rememberVectorPainter(GlyphVectors.BookmarkBorder)

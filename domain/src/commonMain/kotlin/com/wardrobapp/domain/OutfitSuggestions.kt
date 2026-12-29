@@ -172,6 +172,8 @@ private val TOPS_WORN_UNDERNEATH = setOf("T-Shirt", "Shirt", "Polo", "Blouse", "
 
 private fun Garment.isType(types: Set<String>) = effectiveSubcategories.any { it in types }
 
+private fun Garment.isWornOverAnother() = category == "tops" && isType(TOPS_WORN_OVER_ANOTHER)
+
 /**
  * What could go under the outfit's sweater, or nothing when it needs nothing.
  *
@@ -187,7 +189,7 @@ private fun underTopCandidates(
     currentSeason: Season,
     preferences: SuggestionPreferences?,
 ): List<Garment> {
-    val over = selected.firstOrNull { it.category == "tops" && it.isType(TOPS_WORN_OVER_ANOTHER) } ?: return emptyList()
+    val over = selected.firstOrNull { it.isWornOverAnother() } ?: return emptyList()
     if (selected.any { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }) return emptyList()
 
     val underneath = tops.filter { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }
@@ -1004,6 +1006,121 @@ fun buildSuggestions(
     }
 
     return results
+}
+
+/**
+ * [outfit] with one garment changed for the next best thing, and everything else
+ * left alone; null when there is nothing else to wear there.
+ *
+ * A suggestion used to be all or nothing: right except for the shoes, and the
+ * only answers were to keep it with the wrong shoes, rate the whole of it down
+ * for them, or ask for three new outfits and lose the part that was right. This
+ * changes the shoes.
+ *
+ * Ranked by scoring the whole outfit with each candidate in it, by the same
+ * [scoreOutfit] that chose it in the first place, so what comes back is the
+ * best *outfit* rather than the best shoes, and it answers to everything the
+ * suggestions answer to: the season, the occasion asked for, what was learned.
+ * No dice, unlike a batch of suggestions. A batch wants variety; somebody
+ * tapping the same shoes three times wants to walk down the list from the top,
+ * and [tried] is how they do -- the garments this outfit has already had there.
+ *
+ * Once every candidate has been tried they are all candidates again, bar the one
+ * being worn, so the walk comes round to the start rather than to a dead end two
+ * taps after the pair somebody has decided they preferred.
+ */
+fun swapGarment(
+    context: SuggestionContext,
+    outfit: List<Garment>,
+    replacedId: String,
+    preferences: SuggestionPreferences? = null,
+    tried: Set<String> = emptySet(),
+): ScoredOutfit? {
+    val place = outfit.indexOfFirst { it.id == replacedId }
+    if (place < 0) return null
+    val replaced = outfit[place]
+    val rest = outfit.filterIndexed { index, _ -> index != place }
+
+    val candidates = swapCandidates(context, replaced, rest, preferences)
+    if (candidates.isEmpty()) return null
+
+    return candidates.filter { it.id !in tried }.ifEmpty { candidates }
+        .map { candidate ->
+            // In the same place, so the card changes one photo rather than
+            // shuffling the four of them.
+            val garments = outfit.toMutableList().also { it[place] = candidate }
+            garments to scoreOutfit(
+                garments,
+                context.getPairScore,
+                context.currentSeason,
+                preferences,
+                context.learned,
+                context.taste,
+                context.style,
+                context.styleTaste,
+            )
+        }
+        .maxBy { (_, score) -> score.total }
+        .let { (garments, score) ->
+            ScoredOutfit(
+                garments = garments,
+                score = normalizeOutfitScore(score.total),
+                name = outfitNameFrom(garments.map { garmentLabelFor(it.category, it.subcategory) }),
+                reasons = outfitReasons(score),
+            )
+        }
+}
+
+/**
+ * What could be worn in [replaced]'s place, with [rest] still on.
+ *
+ * The slot it fills, and then the rules the slot was filled by to begin with, or
+ * a swap would undo them: the finishing slots ask [finishingCandidates], so a
+ * scarf does not turn up in July by the back door, and a top keeps the job it
+ * was doing. An outfit with two tops in it is a sweater over a shirt, so the
+ * sweater changes for something else worn over and the shirt for something else
+ * worn under. A top on its own changes for another worn on its own, or a T-shirt
+ * would become a sweater with nothing beneath it -- the outfit
+ * [underTopCandidates] exists to prevent -- unless it was a bare sweater already,
+ * which is a wardrobe with nothing to go under one.
+ *
+ * Of the rest, the ones that suit the season and share a day with something in
+ * the outfit, and only if none does, any of them: gym shorts are a poor answer
+ * for a suit's trousers and a better one than none.
+ */
+private fun swapCandidates(
+    context: SuggestionContext,
+    replaced: Garment,
+    rest: List<Garment>,
+    preferences: SuggestionPreferences?,
+): List<Garment> {
+    val slot = garmentSlots(replaced).firstOrNull() ?: return emptyList()
+    val worn = rest.map { it.id }.toSet() + replaced.id
+    val pool = context.garments.filter { it.id !in worn && slot in garmentSlots(it) }
+
+    if (slot in FINISHING_SLOTS) {
+        // The same question the engine asked when it chose the one being
+        // changed: what it goes with is the outfit's base, not its coat.
+        val base = rest.filter { garment -> garmentSlots(garment).none { it in FINISHING_SLOTS } }
+        return finishingCandidates(slot, pool, base, context.currentSeason, preferences)
+    }
+
+    val sameJob = if (slot != OutfitSlot.TOPS) {
+        pool
+    } else {
+        val layered = rest.any { OutfitSlot.TOPS in garmentSlots(it) }
+        when {
+            layered && replaced.isWornOverAnother() -> pool.filter { it.isWornOverAnother() }
+            layered -> pool.filter { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }
+            replaced.isWornOverAnother() -> pool
+            else -> pool.filterNot { it.isWornOverAnother() }
+        }
+    }
+
+    return sameJob.filter { candidate ->
+        matchesSeason(candidate, context.currentSeason, preferences?.seasons) &&
+            (rest.isEmpty() || rest.any { canShareADay(candidate, it) })
+    }.ifEmpty { sameJob }
 }
 
 /** Which candidates a selection pass accepts; see the loop in [buildSuggestions]. */

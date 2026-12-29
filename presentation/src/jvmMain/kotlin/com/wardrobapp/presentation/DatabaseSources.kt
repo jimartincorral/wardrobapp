@@ -241,6 +241,19 @@ class DatabaseOutfitsSource(
         ).map { Suggestion(id = newRowId(), outfit = it) }
     }
 
+    override suspend fun swap(request: SwapRequest) = withContext(io) {
+        suggestions.swap(
+            garmentIds = request.garmentIds,
+            replacedId = request.replacedId,
+            currentSeason = seasonNow(),
+            preferences = SuggestionPreferences(
+                seasons = request.filters.seasons,
+                occasion = request.filters.occasion,
+            ),
+            tried = request.tried.toSet(),
+        )?.let { Suggestion(id = newRowId(), outfit = it) }
+    }
+
     override suspend fun saved(includeArchived: Boolean) = withContext(io) {
         SavedOutfits(outfits = outfits.all(includeArchived = includeArchived), archivedCount = outfits.archivedCount())
     }

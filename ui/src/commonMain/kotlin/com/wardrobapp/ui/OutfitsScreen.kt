@@ -62,6 +62,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wardrobapp.data.GarmentRecord
@@ -90,6 +92,8 @@ import com.wardrobapp.ui.resources.outfit_keep_body
 import com.wardrobapp.ui.resources.outfit_keep_title
 import com.wardrobapp.ui.resources.outfit_rate
 import com.wardrobapp.ui.resources.outfit_rated_only
+import com.wardrobapp.ui.resources.outfit_swap
+import com.wardrobapp.ui.resources.outfit_swap_nothing
 import com.wardrobapp.ui.resources.outfit_saved_badge
 import com.wardrobapp.ui.resources.outfits_building_around
 import com.wardrobapp.ui.resources.outfits_filter_any
@@ -131,6 +135,12 @@ const val OUTFIT_INSPIRATION_ACTION = "outfit-inspiration-action"
 const val OUTFIT_WORN_ACTION = "outfit-worn-action"
 
 const val OUTFIT_REASONS = "outfit-reasons"
+
+/** The button under each garment of a suggestion that changes it. */
+const val OUTFIT_SWAP_ACTION = "outfit-swap-action"
+
+/** What a card says when there was nothing to change it for. */
+const val OUTFIT_SWAP_NOTHING = "outfit-swap-nothing"
 
 /**
  * What every suggestion is being built around.
@@ -197,6 +207,8 @@ fun OutfitsScreen(
     onArchivedToggled: () -> Unit,
     onSave: (OutfitsScreenState.Suggestion) -> Unit,
     onRate: (OutfitsScreenState.Suggestion, Int) -> Unit,
+    /** Change one garment of a suggestion, by its id, for the next best thing. */
+    onSwap: (OutfitsScreenState.Suggestion, String) -> Unit,
     onPinToggled: (OutfitRecord) -> Unit,
     onDeleteRequested: (OutfitRecord) -> Unit,
     onDeleteConfirmed: () -> Unit,
@@ -261,6 +273,7 @@ fun OutfitsScreen(
             onArchivedToggled = onArchivedToggled,
             onSave = onSave,
             onRate = onRate,
+            onSwap = onSwap,
             onPinToggled = onPinToggled,
             onDeleteRequested = onDeleteRequested,
             onGarmentOpened = onGarmentOpened,
@@ -355,17 +368,20 @@ fun OutfitsScreen(
                 }
             }
 
-            itemsIndexed(state.suggestions, key = { _, it -> "suggestion-${it.id}" }) { index, suggestion ->
+            itemsIndexed(state.suggestions, key = { _, it -> "suggestion-${it.cardId}" }) { index, suggestion ->
                 // Three cards that land one at a time rather than three that are
                 // suddenly there. Tapping suggest twice otherwise produces a list
                 // that changes without appearing to move, and there is no way to
                 // tell a fresh batch from the one already on screen.
-                Arriving(index = index, key = suggestion.id) {
+                Arriving(index = index, key = suggestion.cardId) {
                     SuggestionCard(
                         suggestion = suggestion,
                         onSave = { onSave(suggestion) },
                         onRate = { rating -> onRate(suggestion, rating) },
                         onGarmentOpened = onGarmentOpened,
+                        onSwap = { garmentId -> onSwap(suggestion, garmentId) },
+                        builtAround = state.seed?.id,
+                        nothingToSwap = state.nothingToSwapOn == suggestion.cardId,
                     )
                 }
             }
@@ -499,8 +515,10 @@ private fun ChipRow(label: String, chips: List<Chip>, modifier: Modifier = Modif
  * animations turned off, or a screenshot test -- because a keyframe leaves the
  * card pinned at its starting transform and this leaves it where it belongs.
  *
- * [key] is the suggestion's id so a fresh batch re-runs the arrival: the whole
- * point is that a second tap on Suggest looks like something happened.
+ * [key] is the suggestion's card so a fresh batch re-runs the arrival: the whole
+ * point is that a second tap on Suggest looks like something happened. Its card
+ * rather than its id, which a swapped garment changes: the card stays where it is
+ * and one photo in it changes.
  */
 @Composable
 private fun Arriving(index: Int, key: Any, content: @Composable () -> Unit) {
@@ -634,12 +652,56 @@ private fun SuggestButton(
     }
 }
 
+/**
+ * "Not these": one garment changed for the next best thing, the rest left alone.
+ *
+ * Under its photo rather than over a corner of it. A photo here is about 73dp
+ * wide on a phone, and a button big enough to hit would cover the hem or the
+ * shoes, which is the part somebody is looking at to decide. Under it, the whole
+ * width of the photo is the target and there is no doubt which piece it means.
+ *
+ * Named for the garment it changes, since a screen reader meets four of these in
+ * a row and "swap, swap, swap, swap" is not a choice.
+ */
+@Composable
+private fun SwapButton(garment: GarmentRecord, onClick: () -> Unit) {
+    val what = garment.subcategory?.let { garmentTypeLabel(it) } ?: categoryLabel(garment.category)
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickCursor()
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(OUTFIT_SWAP_ACTION),
+    ) {
+        Icon(
+            Glyph.Autorenew,
+            contentDescription = stringResource(Res.string.outfit_swap, what),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
 @Composable
 internal fun SuggestionCard(
     suggestion: OutfitsScreenState.Suggestion,
     onSave: () -> Unit,
     onRate: (Int) -> Unit,
     onGarmentOpened: (String) -> Unit,
+    /**
+     * Change one garment for the next best thing, or null where the outfit is
+     * not the reader's to change: a training session, which is about what they
+     * make of outfits they did not choose.
+     */
+    onSwap: ((String) -> Unit)? = null,
+    /** The garment the outfit was asked to be built around, which is not offered for swapping. */
+    builtAround: String? = null,
+    /** Whether the last swap here found nothing else to wear. */
+    nothingToSwap: Boolean = false,
 ) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -696,16 +758,23 @@ internal fun SuggestionCard(
             // different photos on two screens.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = if (onSwap == null) 12.dp else 0.dp),
             ) {
                 for (garment in suggestion.outfit.garments) {
-                    GarmentPhoto(
-                        garment,
-                        modifier = Modifier
-                            .weight(1f)
-                            .aspectRatio(3f / 4f)
-                            .clickable { onGarmentOpened(garment.id) },
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        GarmentPhoto(
+                            garment,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(3f / 4f)
+                                .clickable { onGarmentOpened(garment.id) },
+                        )
+                        if (onSwap != null && garment.id != builtAround) {
+                            SwapButton(garment, onClick = { onSwap(garment.id) })
+                        }
+                    }
                 }
 
                 // A four-up row stays four-up on an outfit of three, so a
@@ -714,6 +783,15 @@ internal fun SuggestionCard(
                 repeat(THUMBNAILS_ACROSS - suggestion.outfit.garments.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
+            }
+
+            if (nothingToSwap) {
+                Text(
+                    stringResource(Res.string.outfit_swap_nothing),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp).testTag(OUTFIT_SWAP_NOTHING),
+                )
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -872,6 +950,7 @@ fun OutfitIdeas(
     state: OutfitsScreenState,
     onSave: (OutfitsScreenState.Suggestion) -> Unit,
     onRate: (OutfitsScreenState.Suggestion, Int) -> Unit,
+    onSwap: (OutfitsScreenState.Suggestion, String) -> Unit,
     onKeep: () -> Unit,
     onKeepDismissed: () -> Unit,
     onGarmentOpened: (String) -> Unit,
@@ -888,12 +967,15 @@ fun OutfitIdeas(
         ) {
             for ((index, suggestion) in shown.withIndex()) {
                 Box(modifier = Modifier.weight(1f)) {
-                    Arriving(index = index, key = suggestion.id) {
+                    Arriving(index = index, key = suggestion.cardId) {
                         SuggestionCard(
                             suggestion = suggestion,
                             onSave = { onSave(suggestion) },
                             onRate = { rating -> onRate(suggestion, rating) },
                             onGarmentOpened = onGarmentOpened,
+                            onSwap = { garmentId -> onSwap(suggestion, garmentId) },
+                            builtAround = state.seed?.id,
+                            nothingToSwap = state.nothingToSwapOn == suggestion.cardId,
                         )
                     }
                 }
@@ -944,6 +1026,8 @@ private fun ExpandedOutfits(
     onArchivedToggled: () -> Unit,
     onSave: (OutfitsScreenState.Suggestion) -> Unit,
     onRate: (OutfitsScreenState.Suggestion, Int) -> Unit,
+    /** Change one garment of a suggestion, by its id, for the next best thing. */
+    onSwap: (OutfitsScreenState.Suggestion, String) -> Unit,
     onPinToggled: (OutfitRecord) -> Unit,
     onDeleteRequested: (OutfitRecord) -> Unit,
     onGarmentOpened: (String) -> Unit,
@@ -1043,13 +1127,16 @@ private fun ExpandedOutfits(
                     }
                 }
 
-                itemsIndexed(state.suggestions, key = { _, it -> "suggestion-${it.id}" }) { index, suggestion ->
-                    Arriving(index = index, key = suggestion.id) {
+                itemsIndexed(state.suggestions, key = { _, it -> "suggestion-${it.cardId}" }) { index, suggestion ->
+                    Arriving(index = index, key = suggestion.cardId) {
                         SuggestionCard(
                             suggestion = suggestion,
                             onSave = { onSave(suggestion) },
                             onRate = { rating -> onRate(suggestion, rating) },
                             onGarmentOpened = onGarmentOpened,
+                            onSwap = { garmentId -> onSwap(suggestion, garmentId) },
+                            builtAround = state.seed?.id,
+                            nothingToSwap = state.nothingToSwapOn == suggestion.cardId,
                         )
                     }
                 }

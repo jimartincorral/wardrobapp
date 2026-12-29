@@ -1361,6 +1361,7 @@ class MainActivity : AppCompatActivity() {
             onArchivedToggled = model::onArchivedToggled,
             onSave = model::onSaveRequested,
             onRate = model::onRated,
+            onSwap = model::onSwapRequested,
             onPinToggled = model::onPinToggled,
             onDeleteRequested = model::onDeleteRequested,
             onDeleteConfirmed = model::onDeleteConfirmed,

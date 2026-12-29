@@ -12,6 +12,8 @@ import com.wardrobapp.domain.OutfitReason
 import com.wardrobapp.presentation.OutfitsScreenState
 import com.wardrobapp.ui.OUTFIT_ARCHIVE_TOGGLE
 import com.wardrobapp.ui.OUTFIT_REASONS
+import com.wardrobapp.ui.OUTFIT_SWAP_ACTION
+import com.wardrobapp.ui.OUTFIT_SWAP_NOTHING
 import com.wardrobapp.ui.OUTFIT_TRAIN_ACTION
 import com.wardrobapp.ui.OutfitsScreen
 import com.wardrobapp.ui.starTag
@@ -69,6 +71,7 @@ class OutfitsScreenTest {
     )
 
     private var rated: Int? = null
+    private var swapped: String? = null
     private var trainings = 0
 
     private fun show(state: OutfitsScreenState) {
@@ -84,6 +87,7 @@ class OutfitsScreenTest {
                 onArchivedToggled = {},
                 onSave = {},
                 onRate = { _, stars -> rated = stars },
+                onSwap = { _, garmentId -> swapped = garmentId },
                 onPinToggled = {},
                 onDeleteRequested = {},
                 onDeleteConfirmed = {},
@@ -102,6 +106,31 @@ class OutfitsScreenTest {
 
         compose.onNodeWithTag(OUTFIT_TRAIN_ACTION).performClick()
         assertEquals(1, trainings)
+    }
+
+    @Test
+    fun `each garment in a suggestion can be swapped, and says which it is`() {
+        show(OutfitsScreenState(suggestions = listOf(suggestion(emptyList()))))
+
+        compose.onNodeWithTag(OUTFIT_SWAP_ACTION).performClick()
+        assertEquals("g1", swapped)
+    }
+
+    @Test
+    fun `a card with nothing else to wear says so, and only that card`() {
+        val card = suggestion(emptyList())
+        show(OutfitsScreenState(suggestions = listOf(card), nothingToSwapOn = card.cardId))
+
+        compose.onNodeWithTag(OUTFIT_SWAP_NOTHING).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the garment an outfit was built around is not offered for swapping`() {
+        // Asking what goes with a coat and being handed another coat is an answer
+        // to a different question.
+        show(OutfitsScreenState(suggestions = listOf(suggestion(emptyList())), seed = garment("g1")))
+
+        compose.onNodeWithTag(OUTFIT_SWAP_ACTION).assertDoesNotExist()
     }
 
     @Test

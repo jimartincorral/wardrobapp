@@ -73,6 +73,9 @@ object Routes {
     /** POST a SuggestionRequest. */
     const val SUGGESTIONS = "api/suggestions"
 
+    /** POST a SwapRequest: the suggestion with one garment changed, or 404 when there is nothing else to wear there. */
+    const val SUGGESTION_SWAP = "api/suggestions/swap"
+
     /** POST a Suggestion: keep it as an outfit. */
     const val SUGGESTION_KEPT = "api/suggestions/kept"
 

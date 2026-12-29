@@ -74,6 +74,29 @@ class SuggestionsTest {
     }
 
     @Test
+    fun `swaps one garment for another in use, keeping one archived since`() {
+        givenWardrobe()
+        addGarment("shoes-old", "shoes", "Boots", available = false)
+        addGarment("top-old", "tops", "Blouse", available = false)
+
+        val swapped = subject.swap(
+            garmentIds = listOf("top-old", "bottom-1", "shoes-1"),
+            replacedId = "bottom-1",
+            currentSeason = Season.SPRING,
+            preferences = null,
+            tried = emptySet(),
+        )
+        assertEquals(listOf("top-old", "bottom-2", "shoes-1"), swapped?.garments?.map { it.id })
+        assertEquals("file:///photos/bottom-2.jpg", swapped?.garments?.get(1)?.imageUri)
+
+        // The boots are archived, so there are no other shoes to change to.
+        assertEquals(
+            null,
+            subject.swap(listOf("top-1", "bottom-1", "shoes-1"), "shoes-1", Season.SPRING, preferences = null, tried = emptySet()),
+        )
+    }
+
+    @Test
     fun `suggests outfits from what is there`() {
         givenWardrobe()
 
