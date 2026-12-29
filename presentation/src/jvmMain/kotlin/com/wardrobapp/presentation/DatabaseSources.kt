@@ -26,7 +26,6 @@ import com.wardrobapp.domain.ImportedGarmentPreview
 import com.wardrobapp.domain.PageFetcher
 import com.wardrobapp.domain.importGarmentFromUrl
 import com.wardrobapp.domain.safeImportUrl
-import com.wardrobapp.domain.SuggestionPreferences
 import com.wardrobapp.domain.mergeStructuredTags
 import com.wardrobapp.presentation.OutfitsScreenState.Suggestion
 import java.util.UUID
@@ -230,10 +229,7 @@ class DatabaseOutfitsSource(
             random = { Random.nextDouble() },
             options = GenerateSuggestionsOptions(
                 count = request.count,
-                preferences = SuggestionPreferences(
-                    seasons = request.filters.seasons,
-                    occasion = request.filters.occasion,
-                ),
+                preferences = request.filters.toPreferences(),
                 alreadySeen = request.alreadySeen,
                 explore = request.explore,
             ),
@@ -246,10 +242,7 @@ class DatabaseOutfitsSource(
             garmentIds = request.garmentIds,
             replacedId = request.replacedId,
             currentSeason = seasonNow(),
-            preferences = SuggestionPreferences(
-                seasons = request.filters.seasons,
-                occasion = request.filters.occasion,
-            ),
+            preferences = request.filters.toPreferences(),
             tried = request.tried.toSet(),
         )?.let { Suggestion(id = newRowId(), outfit = it) }
     }

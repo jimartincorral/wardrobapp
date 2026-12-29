@@ -108,6 +108,13 @@
     <string name="home_open_archived">Open your archived garments</string>
     <string name="home_add_garment">Add a garment</string>
     <string name="home_recent_title">Recently added</string>
+    <string name="home_today_title">Today</string>
+    <string name="home_today_ask">What's it like out?</string>
+    <string name="home_today_none">Nothing you own makes a whole outfit yet. Add a top and something to wear it with, or a dress, and ideas will show up here.</string>
+    <string name="temperature_cold">Cold</string>
+    <string name="temperature_mild">Mild</string>
+    <string name="temperature_hot">Hot</string>
+    <string name="weather_rain">Rain</string>
     <string name="home_open_wardrobe_action">Open the wardrobe</string>
     <string name="home_outfits_title">Outfit ideas</string>
     <string name="home_outfits_detail">Put together from what you own</string>
@@ -232,6 +239,7 @@
     <string name="reason_coherent">Dressed for the same day</string>
     <string name="reason_taste">Like the outfits you rated well</string>
     <string name="reason_style">Like the looks you saved</string>
+    <string name="reason_weather">Right for the weather</string>
     <string name="outfits_saved_section">Saved</string>
     <string name="outfit_keep_title">Keep this outfit?</string>
     <string name="outfit_keep_body">Your rating is saved either way, and the app has already learned from it. Keeping \u201c%1$s\u201d also puts it in your saved outfits.</string>

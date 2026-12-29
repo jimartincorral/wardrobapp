@@ -73,14 +73,21 @@ private val UNSEEN_ACCESSORIES = setOf("Wallet")
 /** Accessories that are worn for the cold, and look wrong without it. */
 private val COLD_WEATHER_ACCESSORIES = setOf("Gloves", "Scarf")
 
+/** And the ones that are worn for the sun, and look wrong in the rain. */
+private val SUN_ACCESSORIES = setOf("Sunglasses")
+
 /**
- * The seasons an outfit is being dressed for: the ones asked for, or the one
- * it is. All-season is no season at all here -- it says nothing about whether
- * it is cold.
+ * The seasons an outfit is being dressed for: the ones asked for, or the ones
+ * the weather is like, or the one it is. All-season is no season at all here --
+ * it says nothing about whether it is cold.
  */
 private fun seasonsInPlay(currentSeason: Season, preferences: SuggestionPreferences?): Set<Season> =
-    (preferences?.seasons ?: emptyList()).filter { it != Season.ALL_SEASON }.toSet()
+    (preferences?.seasonsToDressFor ?: emptyList()).filter { it != Season.ALL_SEASON }.toSet()
         .ifEmpty { setOf(currentSeason) }
+
+/** These without what is wrong for [weather], or all of them when that would be none. */
+private fun List<Garment>.rightFor(weather: Weather?): List<Garment> =
+    if (weather == null) this else filterNot { it.isWrongFor(weather) }.ifEmpty { this }
 
 /**
  * Whether two garments could be worn on the same kind of day: true unless
@@ -115,6 +122,12 @@ private fun canShareADay(garment: Garment, other: Garment): Boolean =
  *  - One accessory, whenever one suits -- the choice the wardrobe's owner made
  *    over a setting or leaving it to the occasion. Not one nobody sees (a
  *    wallet), and not gloves or a scarf outside autumn and winter.
+ *
+ * Told what the weather is, each rule asks that instead of the calendar, and
+ * gives up what is wrong for it (see [isWrongFor]) while there is anything
+ * else. A layer is the exception, because no layer is an answer too: a wool
+ * coat is better than nothing against the cold or the rain, and worse than
+ * nothing in the heat.
  */
 private fun finishingCandidates(
     slot: OutfitSlot,
@@ -125,26 +138,39 @@ private fun finishingCandidates(
 ): List<Garment> {
     val seasons = seasonsInPlay(currentSeason, preferences)
     val suitable = pool.filter { candidate ->
-        matchesSeason(candidate, currentSeason, preferences?.seasons) &&
+        matchesSeason(candidate, currentSeason, preferences?.seasonsToDressFor) &&
             (base.isEmpty() || base.any { canShareADay(candidate, it) })
     }
+
+    val weather = preferences?.weather
 
     return when (slot) {
         OutfitSlot.SHOES -> {
             val lounging = base.isNotEmpty() && base.all { it.occasions() == listOf(Occasion.LOUNGE) }
             when {
-                suitable.isNotEmpty() -> suitable
+                suitable.isNotEmpty() -> suitable.rightFor(weather)
                 lounging -> emptyList()
-                else -> pool
+                else -> pool.rightFor(weather)
             }
         }
-        OutfitSlot.OUTERWEAR -> if (seasons.all { it == Season.SUMMER }) emptyList() else suitable
+        OutfitSlot.OUTERWEAR -> when {
+            weather == null -> if (seasons.all { it == Season.SUMMER }) emptyList() else suitable
+            weather.temperature != Temperature.HOT && (weather.rain || weather.temperature == Temperature.COLD) ->
+                suitable.rightFor(weather)
+            weather.temperature == Temperature.HOT && !weather.rain -> emptyList()
+            else -> suitable.filterNot { it.isWrongFor(weather) }
+        }
         OutfitSlot.ACCESSORIES -> {
-            val cold = seasons.any { it == Season.FALL || it == Season.WINTER }
+            val cold = if (weather != null) {
+                weather.temperature == Temperature.COLD
+            } else {
+                seasons.any { it == Season.FALL || it == Season.WINTER }
+            }
             suitable.filter { accessory ->
                 val types = accessory.effectiveSubcategories
                 types.none { it in UNSEEN_ACCESSORIES } &&
-                    (cold || types.none { it in COLD_WEATHER_ACCESSORIES })
+                    (cold || types.none { it in COLD_WEATHER_ACCESSORIES }) &&
+                    (weather?.rain != true || types.none { it in SUN_ACCESSORIES })
             }
         }
         else -> pool
@@ -170,9 +196,11 @@ private fun finishingCandidates(
 private val TOPS_WORN_OVER_ANOTHER = setOf("Sweater", "Hoodie")
 private val TOPS_WORN_UNDERNEATH = setOf("T-Shirt", "Shirt", "Polo", "Blouse", "Tank Top")
 
-private fun Garment.isType(types: Set<String>) = effectiveSubcategories.any { it in types }
+internal fun Garment.isType(types: Set<String>) = effectiveSubcategories.any { it in types }
 
-private fun Garment.isWornOverAnother() = category == "tops" && isType(TOPS_WORN_OVER_ANOTHER)
+internal fun Garment.isWornOverAnother() = category == "tops" && isType(TOPS_WORN_OVER_ANOTHER)
+
+internal fun Garment.isWornUnderneath() = category == "tops" && isType(TOPS_WORN_UNDERNEATH)
 
 /**
  * What could go under the outfit's sweater, or nothing when it needs nothing.
@@ -190,11 +218,11 @@ private fun underTopCandidates(
     preferences: SuggestionPreferences?,
 ): List<Garment> {
     val over = selected.firstOrNull { it.isWornOverAnother() } ?: return emptyList()
-    if (selected.any { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }) return emptyList()
+    if (selected.any { it.isWornUnderneath() }) return emptyList()
 
-    val underneath = tops.filter { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }
+    val underneath = tops.filter { it.isWornUnderneath() }
     val suitable = underneath.filter {
-        matchesSeason(it, currentSeason, preferences?.seasons) && canShareADay(it, over)
+        matchesSeason(it, currentSeason, preferences?.seasonsToDressFor) && canShareADay(it, over)
     }
     return suitable.ifEmpty { underneath }
 }
@@ -393,8 +421,8 @@ private fun seasonFit(
     currentSeason: Season,
     preferences: SuggestionPreferences?,
 ): Double {
-    val hasSelection = !preferences?.seasons.isNullOrEmpty()
-    val fits = matchesSeason(garment, currentSeason, preferences?.seasons)
+    val hasSelection = !preferences?.seasonsToDressFor.isNullOrEmpty()
+    val fits = matchesSeason(garment, currentSeason, preferences?.seasonsToDressFor)
     if (hasSelection) return if (fits) 1.0 else -1.0
     // With no selection, reward a seasonal fit but do not punish a silent garment.
     return if (fits) 1.0 else 0.0
@@ -402,13 +430,14 @@ private fun seasonFit(
 
 /**
  * Per-garment steer used while *choosing* garments, as opposed to scoring a
- * finished outfit. Season and occasion both belong here.
+ * finished outfit. Season, occasion and the weather all belong here.
  */
 private fun contextScore(
     garment: Garment,
     currentSeason: Season,
     preferences: SuggestionPreferences?,
-): Double = seasonFit(garment, currentSeason, preferences) + occasionFit(garment, preferences)
+): Double = seasonFit(garment, currentSeason, preferences) + occasionFit(garment, preferences) +
+    (preferences?.weather?.let { weatherFit(garment, it) } ?: 0.0)
 
 /**
  * What an outfit scored, and what each part of the judgement contributed.
@@ -452,6 +481,13 @@ data class OutfitScore(
      * Zero where there is no model, no looks, or no garment it has seen.
      */
     val style: Double = 0.0,
+    /**
+     * How right it is for the weather, either sign. Null when nobody said what
+     * the weather is, which is not the same as an outfit that is neither here
+     * nor there for it: [outfitReasons] says "right for the season" of the one
+     * and not of the other.
+     */
+    val weather: Double? = null,
 )
 
 /**
@@ -535,8 +571,11 @@ internal fun scoreOutfit(
         0.0
     }
 
+    val weather = preferences?.weather?.let { weatherFit(garments, it) * WEATHER_WEIGHT }
+
     return OutfitScore(
-        total = learnedScore + affinity + season + occasion + coherence + harmony + loud + tasteScore + styleScore,
+        total = learnedScore + affinity + season + occasion + coherence + harmony + loud + tasteScore + styleScore +
+            (weather ?: 0.0),
         learnedPairs = learnedScore,
         garmentAffinity = affinity,
         season = season,
@@ -546,6 +585,7 @@ internal fun scoreOutfit(
         loudColours = loud,
         taste = tasteScore,
         style = styleScore,
+        weather = weather,
     )
 }
 
@@ -571,6 +611,8 @@ enum class OutfitReason {
     TASTE,
     /** It looks like the looks the reader saved: see StyleTaste. */
     STYLE,
+    /** It is right for how warm and how wet it is today: see Weather. */
+    WEATHER,
 }
 
 /** Above this share of its own possible value, a term is worth mentioning. */
@@ -604,7 +646,11 @@ fun outfitReasons(score: OutfitScore, limit: Int = 2): List<OutfitReason> = list
     OutfitReason.STYLE to score.style.takeIf { it >= STYLE_WEIGHT * 0.3 },
     OutfitReason.COLOURS to score.harmony.takeIf { it >= 1.5 * REASON_THRESHOLD },
     OutfitReason.OCCASION to score.occasion.takeIf { it >= 1.2 * REASON_THRESHOLD },
-    OutfitReason.SEASON to score.season.takeIf { it >= 1.0 * REASON_THRESHOLD },
+    // Not both. Told the weather, the engine reads the season off it, so the
+    // second would be the first again in other words -- and of a coat on a cold
+    // day in May, wrong ones.
+    OutfitReason.SEASON to score.season.takeIf { score.weather == null && it >= 1.0 * REASON_THRESHOLD },
+    OutfitReason.WEATHER to score.weather?.takeIf { it >= WEATHER_WEIGHT * REASON_THRESHOLD },
     OutfitReason.COHERENT to score.coherence.takeIf { it >= 1.0 * REASON_THRESHOLD },
 )
     .mapNotNull { (reason, value) -> value?.let { reason to it } }
@@ -658,6 +704,18 @@ private const val TASTE_WEIGHT = 2.0
  * a tilt towards them rather than a veto on everything else.
  */
 private const val STYLE_WEIGHT = 2.0
+
+/**
+ * How much being right for the weather counts.
+ *
+ * Level with colour harmony, and above season and coherence. What is plainly
+ * wrong never gets this far while there is anything else to wear (see
+ * [isWrongFor]), so this only ranks what is left: a jumper over a shirt on its
+ * own when it is cold, linen over denim when it is hot. A pair somebody has
+ * rated well still beats it, since they have worn those and know how warm they
+ * are.
+ */
+private const val WEATHER_WEIGHT = 1.5
 
 /** How many colours past the allowance an outfit shouts in. */
 private fun excessLoudColours(garments: List<Garment>): Int =
@@ -877,11 +935,20 @@ fun buildSuggestions(
 
     if (viableBases.isEmpty()) return emptyList()
 
+    // What covers the body, without what the weather rules out: decided over the
+    // wardrobe once rather than at every draw, since it has the same answer each
+    // time. A base that could only be filled with a mistake goes too -- the one
+    // dress is a sundress, and it is January -- unless they all could.
+    val weather = preferences?.weather
+    val bases = viableBases.filter { base ->
+        weather == null || base.slots.all { slot -> slot in seedSlots || bySlot.getValue(slot).any { !it.isWrongFor(weather) } }
+    }.ifEmpty { viableBases }
+
     val candidates = mutableListOf<ScoredOutfit>()
     val attempts = suggestionAttempts(count, garments.size)
 
     for (i in 0 until attempts) {
-        val base = pickBase(viableBases, random)
+        val base = pickBase(bases, random)
 
         val selected = seedGarments.toMutableList()
         val usedGarmentIds = seedGarments.map { it.id }.toMutableSet()
@@ -924,6 +991,7 @@ fun buildSuggestions(
 
             val available = (bySlot[slot] ?: emptyList<Garment>())
                 .filter { !usedGarmentIds.contains(it.id) }
+                .rightFor(weather)
             if (available.isNotEmpty()) wear(available)
         }
 
@@ -1084,9 +1152,9 @@ fun swapGarment(
  * [underTopCandidates] exists to prevent -- unless it was a bare sweater already,
  * which is a wardrobe with nothing to go under one.
  *
- * Of the rest, the ones that suit the season and share a day with something in
- * the outfit, and only if none does, any of them: gym shorts are a poor answer
- * for a suit's trousers and a better one than none.
+ * Of the rest, the ones that suit the season and the weather, and share a day with
+ * something in the outfit, and only if none does, any of them: gym shorts are a
+ * poor answer for a suit's trousers and a better one than none.
  */
 private fun swapCandidates(
     context: SuggestionContext,
@@ -1111,16 +1179,16 @@ private fun swapCandidates(
         val layered = rest.any { OutfitSlot.TOPS in garmentSlots(it) }
         when {
             layered && replaced.isWornOverAnother() -> pool.filter { it.isWornOverAnother() }
-            layered -> pool.filter { it.category == "tops" && it.isType(TOPS_WORN_UNDERNEATH) }
+            layered -> pool.filter { it.isWornUnderneath() }
             replaced.isWornOverAnother() -> pool
             else -> pool.filterNot { it.isWornOverAnother() }
         }
     }
 
     return sameJob.filter { candidate ->
-        matchesSeason(candidate, context.currentSeason, preferences?.seasons) &&
+        matchesSeason(candidate, context.currentSeason, preferences?.seasonsToDressFor) &&
             (rest.isEmpty() || rest.any { canShareADay(candidate, it) })
-    }.ifEmpty { sameJob }
+    }.rightFor(preferences?.weather).ifEmpty { sameJob.rightFor(preferences?.weather) }
 }
 
 /** Which candidates a selection pass accepts; see the loop in [buildSuggestions]. */

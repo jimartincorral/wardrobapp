@@ -1,12 +1,19 @@
 package com.wardrobapp.app
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.wardrobapp.data.SuggestedOutfit
+import com.wardrobapp.domain.Temperature
+import com.wardrobapp.domain.Weather
 import com.wardrobapp.presentation.HomeScreenState
+import com.wardrobapp.presentation.OutfitFilters
+import com.wardrobapp.presentation.OutfitsScreenState
 import com.wardrobapp.ui.HomeScreen
+import com.wardrobapp.ui.TodaySection
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +39,34 @@ class HomeScreenTest {
     private var archived = 0
     private var trainings = 0
 
-    private fun show(state: HomeScreenState, trainingOffered: Boolean = false) {
+    private val idea = OutfitsScreenState.Suggestion(
+        id = "s1",
+        outfit = SuggestedOutfit(name = "Shirt + Jeans", score = 0.8, garments = emptyList()),
+    )
+
+    private val temperatures = mutableListOf<Temperature>()
+    private var rains = 0
+
+    private fun show(state: HomeScreenState, trainingOffered: Boolean = false, ideas: OutfitsScreenState? = null) {
+        val today: (@Composable () -> Unit)? = if (ideas == null) {
+            null
+        } else {
+            {
+                TodaySection(
+                    state = ideas,
+                    onTemperatureTapped = { temperatures += it },
+                    onRainTapped = { rains++ },
+                    onOutfitsRequested = {},
+                    onSave = {},
+                    onRate = { _, _ -> },
+                    onSwap = { _, _ -> },
+                    onKeep = {},
+                    onKeepDismissed = {},
+                    onGarmentOpened = {},
+                )
+            }
+        }
+
         compose.setContent {
             HomeScreen(
                 state = state,
@@ -51,6 +85,7 @@ class HomeScreenTest {
                 onRetry = {},
                 trainingOffered = trainingOffered,
                 onTrainRequested = { trainings++ },
+                today = today,
             )
         }
     }
@@ -79,6 +114,40 @@ class HomeScreenTest {
         compose.onNodeWithText("3").performClick()
         assertEquals(1, archived)
         assertEquals(1, wardrobe)
+    }
+
+    @Test
+    fun `today asks what it is like out, and about rain only once it knows how warm it is`() {
+        show(HomeScreenState(loading = false, items = 14), ideas = OutfitsScreenState(suggestions = listOf(idea)))
+
+        compose.onAllNodesWithText("Rain").assertCountEquals(0)
+        compose.onNodeWithText("Cold").performClick()
+        assertEquals(listOf(Temperature.COLD), temperatures)
+    }
+
+    @Test
+    fun `rain is offered beside a temperature`() {
+        show(
+            HomeScreenState(loading = false, items = 14),
+            ideas = OutfitsScreenState(suggestions = listOf(idea), filters = OutfitFilters(weather = Weather(Temperature.MILD))),
+        )
+
+        compose.onNodeWithText("Rain").performClick()
+        assertEquals(1, rains)
+    }
+
+    @Test
+    fun `a wardrobe that makes no outfit is told so, and is not asked about the weather`() {
+        show(HomeScreenState(loading = false, items = 1), ideas = OutfitsScreenState(hasGenerated = true))
+
+        compose.onNodeWithText("Nothing you own makes a whole outfit yet", substring = true).assertExists()
+        compose.onAllNodesWithText("Cold").assertCountEquals(0)
+    }
+
+    @Test
+    fun `an empty wardrobe has no today`() {
+        show(HomeScreenState(loading = false, items = 0), ideas = OutfitsScreenState(hasGenerated = true))
+        compose.onAllNodesWithText("Today").assertCountEquals(0)
     }
 
     @Test

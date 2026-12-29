@@ -204,13 +204,9 @@ One app now: the Kotlin one. Anything below is built once.
       one. Those shape the schema, and a schema is the expensive thing to get
       wrong.
 - [ ] Context-aware constraints, what is left of them: with the wear log gone,
-      "not worn recently" is out for good, and what remains each needs a decision
-      first -- a temperature band (see Weather, below) or a planned-outfit lookup
-      (see the calendar, above). Nothing is unblocked here today.
-- [ ] Weather, if it is wanted: there is no weather concept anywhere, not a field
-      and not a constant, and `season` may be enough. A temperature band per
-      garment plus one tap for "cold today" would keep this local-first; a forecast
-      service would mean network, location and a key, which is a different app.
+      "not worn recently" is out for good, and the weather is built (Home's
+      **Today**, one tap for how warm it is). What remains is a planned-outfit
+      lookup, which needs the calendar, above. Nothing is unblocked here today.
 
 ## Parked
 
@@ -231,8 +227,8 @@ One app now: the Kotlin one. Anything below is built once.
    history or vanish, and whether "what am I wearing Thursday" is a screen or part
    of one. Those shape the schema, which is the expensive thing to get wrong.
 
-What is left of the recommendation engine is waiting on product decisions rather
-than on work: a temperature band, or a calendar to ask what is already planned.
+What is left of the recommendation engine is waiting on a product decision rather
+than on work: a calendar to ask what is already planned.
 
 The cutover to Kotlin is done, so each of these is built once, and the keystore it
 was waiting on exists: published builds have been signed with a release key of

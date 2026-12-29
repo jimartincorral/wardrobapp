@@ -4,8 +4,10 @@ import com.wardrobapp.data.GarmentRecord
 import com.wardrobapp.data.OutfitRecord
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.Weather
 import com.wardrobapp.presentation.OutfitsScreenState.Suggestion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -125,6 +127,18 @@ class OutfitsScreenModel(
     }
 
     /**
+     * Dress for this weather, or for the time of year when it is null.
+     *
+     * Suggests again at once, unlike the season chips above it: those wait for
+     * the button because somebody may be setting two of them, and Home, which
+     * is where this is asked, has no button.
+     */
+    fun onWeatherChanged(weather: Weather?) {
+        _state.update { it.copy(filters = it.filters.copy(weather = weather)) }
+        generate()
+    }
+
+    /**
      * Build every suggestion around one garment.
      *
      * The engine has supported this from the start and nothing ever asked it to:
@@ -148,7 +162,14 @@ class OutfitsScreenModel(
         generate()
     }
 
+    /** The batch being asked for, so that asking again is instead of it rather than as well. */
+    private var generating: Job? = null
+
     fun generate() {
+        // Two taps on Home's weather are two questions, and the first answer to
+        // arrive late would be dressed for weather no longer selected.
+        generating?.cancel()
+
         val request = _state.value.let { state ->
             SuggestionRequest(
                 filters = state.filters,
@@ -160,7 +181,7 @@ class OutfitsScreenModel(
         clearError()
         _state.update { it.copy(generating = true, nothingToSwapOn = null) }
 
-        scope.launch {
+        generating = scope.launch {
             attempt { source.suggest(request) }
                 .onSuccess { suggested ->
                     // A fresh batch is fresh cards, so nothing has been tried on them.

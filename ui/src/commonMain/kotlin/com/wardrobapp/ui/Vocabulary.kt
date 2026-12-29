@@ -10,6 +10,7 @@ import com.wardrobapp.domain.Formality
 import com.wardrobapp.domain.Pattern
 import com.wardrobapp.domain.Weight
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.Temperature
 import com.wardrobapp.domain.UnsafeUrlReason
 import com.wardrobapp.presentation.ErrorFallback
 import com.wardrobapp.presentation.ErrorTitle
@@ -123,6 +124,10 @@ import com.wardrobapp.ui.resources.formality_casual
 import com.wardrobapp.ui.resources.formality_lounge
 import com.wardrobapp.ui.resources.reason_style
 import com.wardrobapp.ui.resources.reason_taste
+import com.wardrobapp.ui.resources.reason_weather
+import com.wardrobapp.ui.resources.temperature_cold
+import com.wardrobapp.ui.resources.temperature_hot
+import com.wardrobapp.ui.resources.temperature_mild
 import com.wardrobapp.ui.resources.reason_colours
 import com.wardrobapp.ui.resources.reason_learned
 import com.wardrobapp.ui.resources.reason_occasion
@@ -269,6 +274,15 @@ val OutfitReason.labelRes: StringResource
         OutfitReason.COHERENT -> Res.string.reason_coherent
         OutfitReason.TASTE -> Res.string.reason_taste
         OutfitReason.STYLE -> Res.string.reason_style
+        OutfitReason.WEATHER -> Res.string.reason_weather
+    }
+
+/** How warm it is, as the chips on Home ask it. */
+val Temperature.labelRes: StringResource
+    get() = when (this) {
+        Temperature.COLD -> Res.string.temperature_cold
+        Temperature.MILD -> Res.string.temperature_mild
+        Temperature.HOT -> Res.string.temperature_hot
     }
 
 /** A garment's style attributes, in words; see GarmentAttributes for what they are for. */

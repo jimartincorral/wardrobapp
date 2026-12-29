@@ -31,6 +31,11 @@ runs on your phone and never uploads anything.
 browser, or paste its link, and the photos, name and brand are filled in from
 the page.
 
+**Know what to wear today.** The home screen opens with a few outfits already
+made. Tap **Cold**, **Mild** or **Hot**, and **Rain** if it is raining, and they
+change to suit: no shorts in the cold, no sandals in the rain, no coat in the
+heat.
+
 **Get outfit ideas.** **Suggest outfits** builds outfits from your whole
 wardrobe, or around one garment you are not sure how to wear ("what goes with
 this?"). It takes colours, seasons and occasions into account, and each idea

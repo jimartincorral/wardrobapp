@@ -78,4 +78,13 @@ fun seasonOfMonth(monthZeroBased: Int, hemisphere: Hemisphere): Season {
 data class SuggestionPreferences(
     val seasons: List<Season> = emptyList(),
     val occasion: Occasion? = null,
-)
+    /** What it is like out, where somebody or something has said; see [Weather]. */
+    val weather: Weather? = null,
+) {
+    /**
+     * The seasons to dress for, where either answer says: the ones asked for, or
+     * the ones the weather is like. Empty when neither does, and then it is the
+     * calendar's to say.
+     */
+    val seasonsToDressFor: List<Season> get() = seasons.ifEmpty { weather?.seasons ?: emptyList() }
+}

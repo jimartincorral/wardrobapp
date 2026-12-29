@@ -48,14 +48,15 @@ import com.wardrobapp.presentation.SettingsSource
 import com.wardrobapp.presentation.StatisticsScreenModel
 import com.wardrobapp.presentation.StorageFigures
 import com.wardrobapp.presentation.ThemeChoice
+import com.wardrobapp.presentation.TodayScreenModel
 import com.wardrobapp.presentation.WardrobeLink
 import com.wardrobapp.presentation.WardrobeQuery
 import com.wardrobapp.presentation.WardrobeScreenModel
 import com.wardrobapp.presentation.firstStepsFor
 import com.wardrobapp.ui.TasteTrainingScreen
+import com.wardrobapp.ui.TodaySection
 import com.wardrobapp.ui.AppVersion
 import com.wardrobapp.ui.isExpanded
-import com.wardrobapp.ui.OutfitIdeas
 import com.wardrobapp.ui.GarmentDetailPane
 import com.wardrobapp.data.GarmentRecord
 import com.wardrobapp.ui.BulkAddScreen
@@ -180,10 +181,6 @@ class Screens(
         val state by model.state.collectAsState()
 
         var flags by remember { mutableStateOf(FirstStepFlags.dismissed to FirstStepFlags.bulkAddUsed) }
-        entry.onReturn = {
-            model.refresh()
-            flags = FirstStepFlags.dismissed to FirstStepFlags.bulkAddUsed
-        }
         val (dismissed, bulkAddUsed) = flags
 
         // As on the phone: a count not known yet is absent, not zero.
@@ -202,19 +199,20 @@ class Screens(
             }
         }
 
-        // What the desktop's Home shows besides the counts: the newest garments,
-        // and a couple of outfit ideas. Asked for only once the window is wide
-        // enough to show them, so a phone-width browser makes the one request
-        // for the counts it always made; and kept on the entry, so the window
-        // narrowing and widening again does not ask the engine twice.
+        // Kept on the entry, so the window narrowing and widening again does not
+        // ask the engine twice.
+        val today = entry.keep("today") { TodayScreenModel(entry.scope, sources.outfits, ::dayNow, undo) }
+        entry.onReturn = {
+            model.refresh()
+            today.refresh()
+            flags = FirstStepFlags.dismissed to FirstStepFlags.bulkAddUsed
+        }
+
+        // And what only the desktop's Home shows: the newest garments. Asked for
+        // once the window is wide enough to show them.
         val expanded = isExpanded()
         var recent by remember { mutableStateOf(emptyList<GarmentRecord>()) }
         val caption = remember { BrowserWardrobeView().caption }
-        val ideas = if (expanded) {
-            entry.keep("ideas") { OutfitsScreenModel(entry.scope, sources.outfits, undo).also { it.generate() } }
-        } else {
-            null
-        }
 
         // Read again each time the counts finish loading, which is every return
         // to Home: a garment added from the rail, or one edited from here, is
@@ -256,19 +254,22 @@ class Screens(
                 rated = state.rated.takeIf { known },
             ),
             onTrainRequested = { navigator.open(Destination.TasteTraining) },
-            outfitIdeas = if (ideas == null) null else { {
-                val ideasState by ideas.state.collectAsState()
+            today = {
+                val ideas by today.ideas.state.collectAsState()
 
-                OutfitIdeas(
-                    state = ideasState,
-                    onSave = ideas::onSaveRequested,
-                    onRate = ideas::onRated,
-                    onSwap = ideas::onSwapRequested,
-                    onKeep = ideas::onKeepRequested,
-                    onKeepDismissed = ideas::onKeepDismissed,
+                TodaySection(
+                    state = ideas,
+                    onTemperatureTapped = today::onTemperatureTapped,
+                    onRainTapped = today::onRainTapped,
+                    onOutfitsRequested = { navigator.switchTo(Destination.Outfits) },
+                    onSave = today.ideas::onSaveRequested,
+                    onRate = today.ideas::onRated,
+                    onSwap = today.ideas::onSwapRequested,
+                    onKeep = today.ideas::onKeepRequested,
+                    onKeepDismissed = today.ideas::onKeepDismissed,
                     onGarmentOpened = { openWardrobe(WardrobeQuery.showing(null), it) },
                 )
-            } },
+            },
         )
     }
 

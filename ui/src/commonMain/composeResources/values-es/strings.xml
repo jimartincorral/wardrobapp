@@ -70,6 +70,13 @@
     <string name="home_open_archived">Abrir las prendas archivadas</string>
     <string name="home_add_garment">Agregar una prenda</string>
     <string name="home_recent_title">Agregadas recientemente</string>
+    <string name="home_today_title">Hoy</string>
+    <string name="home_today_ask">¿Qué tiempo hace?</string>
+    <string name="home_today_none">Con lo que tienes aún no se puede armar un atuendo completo. Agrega una parte de arriba y otra de abajo, o un vestido, y las ideas aparecerán aquí.</string>
+    <string name="temperature_cold">Frío</string>
+    <string name="temperature_mild">Templado</string>
+    <string name="temperature_hot">Calor</string>
+    <string name="weather_rain">Lluvia</string>
     <string name="home_open_wardrobe_action">Abrir el armario</string>
     <string name="home_outfits_title">Ideas de atuendos</string>
     <string name="home_outfits_detail">Combinaciones con lo que ya tienes</string>
@@ -177,6 +184,7 @@
     <string name="reason_coherent">Del mismo estilo</string>
     <string name="reason_taste">Como los atuendos que valoraste bien</string>
     <string name="reason_style">Como los looks que guardaste</string>
+    <string name="reason_weather">Adecuado para el tiempo que hace</string>
     <string name="outfits_saved_section">Guardados</string>
     <string name="outfit_keep_title">¿Guardar este atuendo?</string>
     <string name="outfit_keep_body">Tu valoración se guarda igualmente y la aplicación ya ha aprendido de ella. Guardar «%1$s» lo añade además a tus atuendos guardados.</string>

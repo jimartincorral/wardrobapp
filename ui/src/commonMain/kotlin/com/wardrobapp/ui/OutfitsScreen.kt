@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -92,6 +93,7 @@ import com.wardrobapp.ui.resources.outfit_keep_body
 import com.wardrobapp.ui.resources.outfit_keep_title
 import com.wardrobapp.ui.resources.outfit_rate
 import com.wardrobapp.ui.resources.outfit_rated_only
+import com.wardrobapp.ui.resources.home_today_none
 import com.wardrobapp.ui.resources.outfit_swap
 import com.wardrobapp.ui.resources.outfit_swap_nothing
 import com.wardrobapp.ui.resources.outfit_saved_badge
@@ -938,15 +940,19 @@ private fun KeepDialog(
 }
 
 /**
- * The first two suggestions, side by side: the desktop Home's "Outfit ideas".
+ * The suggestions as Home shows them, under [TodaySection]'s question.
  *
  * The same cards as the outfits screen, with the same bookmark and the same
  * stars, driven by an outfits model of Home's own -- so saving or rating one here
  * is the same request it is there, and the question after a rating is asked here
  * too rather than left waiting on a screen nobody is looking at.
+ *
+ * Two side by side on a desktop. On a phone a row to push along, each card
+ * stopping short of the edge so the next one shows: stacked, three of them were
+ * two screens tall, and everything else Home is for was below them.
  */
 @Composable
-fun OutfitIdeas(
+internal fun OutfitIdeas(
     state: OutfitsScreenState,
     onSave: (OutfitsScreenState.Suggestion) -> Unit,
     onRate: (OutfitsScreenState.Suggestion, Int) -> Unit,
@@ -958,48 +964,68 @@ fun OutfitIdeas(
 ) {
     state.keeping?.let { rated -> KeepDialog(rated, onKeep, onKeepDismissed) }
 
-    val shown = state.suggestions.take(HOME_IDEAS)
+    val card: @Composable (Int, OutfitsScreenState.Suggestion) -> Unit = { index, suggestion ->
+        Arriving(index = index, key = suggestion.cardId) {
+            SuggestionCard(
+                suggestion = suggestion,
+                onSave = { onSave(suggestion) },
+                onRate = { rating -> onRate(suggestion, rating) },
+                onGarmentOpened = onGarmentOpened,
+                onSwap = { garmentId -> onSwap(suggestion, garmentId) },
+                builtAround = state.seed?.id,
+                nothingToSwap = state.nothingToSwapOn == suggestion.cardId,
+            )
+        }
+    }
 
-    when {
-        shown.isNotEmpty() -> Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = modifier.fillMaxWidth(),
-        ) {
-            for ((index, suggestion) in shown.withIndex()) {
-                Box(modifier = Modifier.weight(1f)) {
-                    Arriving(index = index, key = suggestion.cardId) {
-                        SuggestionCard(
-                            suggestion = suggestion,
-                            onSave = { onSave(suggestion) },
-                            onRate = { rating -> onRate(suggestion, rating) },
-                            onGarmentOpened = onGarmentOpened,
-                            onSwap = { garmentId -> onSwap(suggestion, garmentId) },
-                            builtAround = state.seed?.id,
-                            nothingToSwap = state.nothingToSwapOn == suggestion.cardId,
-                        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
+        state.error?.let { error ->
+            Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+
+        when {
+            state.suggestions.isNotEmpty() && isExpanded() -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val shown = state.suggestions.take(HOME_IDEAS)
+                for ((index, suggestion) in shown.withIndex()) {
+                    Box(modifier = Modifier.weight(1f)) { card(index, suggestion) }
+                }
+                // Half the width still, when only one came back, so it is the same card
+                // it would have been beside a second.
+                repeat(HOME_IDEAS - shown.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+
+            state.suggestions.isNotEmpty() -> BoxWithConstraints {
+                val width = if (state.suggestions.size == 1) maxWidth else maxWidth * HOME_IDEA_SHARE
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                ) {
+                    for ((index, suggestion) in state.suggestions.withIndex()) {
+                        Box(modifier = Modifier.width(width)) { card(index, suggestion) }
                     }
                 }
             }
-            // Half the width still, when only one came back, so it is the same card
-            // it would have been beside a second.
-            repeat(HOME_IDEAS - shown.size) { Spacer(modifier = Modifier.weight(1f)) }
-        }
 
-        state.generating -> Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
-        }
+            state.generating -> Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+            }
 
-        else -> Text(
-            stringResource(if (state.hasGenerated) Res.string.outfits_none_possible else Res.string.outfits_prompt),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = modifier,
-        )
+            // Not after a failure, which has said its own piece above: "you do
+            // not own enough" about a wardrobe that could not be read is a lie.
+            state.error == null -> Text(
+                stringResource(Res.string.home_today_none),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
-/** How many ideas Home shows: one row of two, which is what fits beside the column of shortcuts. */
+/** How many ideas the desktop's Home shows: one row of two, which is what fits beside the column of shortcuts. */
 private const val HOME_IDEAS = 2
+
+/** How much of a phone's width one idea takes, leaving enough of the next to see that there is one. */
+private const val HOME_IDEA_SHARE = 0.9f
 
 /**
  * Suggestions and saved outfits side by side, on a desktop-width window.
