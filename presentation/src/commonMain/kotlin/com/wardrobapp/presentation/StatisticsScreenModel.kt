@@ -227,6 +227,9 @@ class StatisticsScreenModel(
 
     // ---- archiving from the list of what could go ---------------------------
 
+    /** Running for as long as the rows have only just moved up; see [onArchived]. */
+    private var closingUp: Job? = null
+
     private fun showWhatCouldGo() {
         _state.update { it.copy(letGo = couldGo?.filterNot { row -> row.garment.id in leaving }) }
     }
@@ -241,8 +244,17 @@ class StatisticsScreenModel(
      *
      * The row goes at once rather than when the write lands, and comes back where
      * it was if the write does not.
+     *
+     * Which puts the next row's button where this one's was, under a finger that
+     * may not have finished. A double tap archived two garments, the second of
+     * them one nobody had looked at, and the undo only ever holds the last thing
+     * done, so it offered back the wrong half. A tap that lands before the row
+     * under it can have been read is therefore not taken as meant for it.
      */
     fun onArchived(garmentId: String) {
+        if (closingUp?.isActive == true) return
+        closingUp = scope.launch { delay(DOUBLE_TAP_MILLIS) }
+
         leaving = leaving + garmentId
         _state.update { it.copy(archiveFailed = false) }
         showWhatCouldGo()
@@ -349,5 +361,12 @@ class StatisticsScreenModel(
     companion object {
         /** Longer than it takes to find the next row to tap, shorter than anybody waits to be told. */
         const val SETTLE_MILLIS = 800L
+
+        /**
+         * The slowest second tap that is still part of the first. What a desktop
+         * allows a double click, which is longer than a phone allows a double tap,
+         * and still shorter than reading a row and deciding about it.
+         */
+        const val DOUBLE_TAP_MILLIS = 500L
     }
 }

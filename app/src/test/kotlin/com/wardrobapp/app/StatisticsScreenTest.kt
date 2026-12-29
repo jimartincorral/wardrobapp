@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapOutfit
@@ -397,7 +398,11 @@ class StatisticsScreenTest {
         scrollTo("Show all 9")
         compose.onNodeWithTag(letGoTag("g9")).assertDoesNotExist()
 
-        compose.onNodeWithText("Show all 9").performClick()
+        // To the button itself, which scrollTo has not done: it stops once the item
+        // the text is in is on screen, and that item is the whole card. Six rows of
+        // it are taller than the screen these run on, so the button was still under
+        // the bottom edge and the tap landed on nothing.
+        compose.onNodeWithText("Show all 9").performScrollTo().performClick()
         compose.onNodeWithTag(letGoTag("g9")).assertExists()
     }
 

@@ -6,6 +6,7 @@ import com.wardrobapp.data.GarmentToLetGo
 import com.wardrobapp.data.normalizeGarmentRow
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -214,7 +215,8 @@ class StatisticsScreenModelTest {
         advanceUntilIdle()
 
         model.onArchived("a")
-        runCurrent()
+        // Long enough to be a second decision, and not long enough to be a pause.
+        advanceTimeBy(StatisticsScreenModel.DOUBLE_TAP_MILLIS + 1)
         model.onArchived("b")
         runCurrent()
         assertEquals(listOf("c"), model.couldGo, "never a spinner in the middle of it")
@@ -224,6 +226,24 @@ class StatisticsScreenModelTest {
         assertEquals(2, source.letGoReads)
         assertEquals(2, source.gapSearches)
         assertEquals(0, source.sweeps, "and nothing for the section nobody has open")
+    }
+
+    @Test
+    fun `a double tap archives the one garment that was tapped`() = runTest {
+        val source = FakeSource()
+        val model = StatisticsScreenModel(this, source)
+        advanceUntilIdle()
+        model.onSectionTapped(StatisticsSection.LET_GO)
+        advanceUntilIdle()
+
+        // The list closes up, so the second tap of the pair lands on the next row.
+        model.onArchived("a")
+        advanceTimeBy(150)
+        model.onArchived("b")
+        advanceUntilIdle()
+
+        assertEquals(listOf("b", "c"), source.inUse)
+        assertEquals(listOf("b", "c"), model.couldGo)
     }
 
     @Test
