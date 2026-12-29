@@ -24,6 +24,12 @@ import kotlinx.browser.localStorage
  * remembered, which is the honest outcome for a setting nobody can keep.
  */
 
+/**
+ * The day it is for the person looking, as TodayScreenModel wants it: days since
+ * 1970 by their own clock, so it changes at their midnight and not at London's.
+ */
+internal fun dayNow(): Int = js("Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000)")
+
 private fun read(key: String): String? = try {
     localStorage.getItem(key)
 } catch (_: Throwable) {

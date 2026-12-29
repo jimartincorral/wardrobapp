@@ -38,6 +38,16 @@ class OutfitsScreenModelTest {
             requests += request
             return next
         }
+        val swaps = mutableListOf<SwapRequest>()
+        /** The shoes there are, in the order a swap reaches them; see swapGarment. */
+        var shoes = listOf("shoes1", "shoes2", "shoes3")
+        override suspend fun swap(request: SwapRequest): Suggestion? {
+            swaps += request
+            val others = shoes - request.garmentIds.toSet()
+            val next = others.firstOrNull { it !in request.tried } ?: others.firstOrNull() ?: return null
+            val garments = request.garmentIds.map { if (it == request.replacedId) next else it }
+            return suggestion("swap${swaps.size}", *garments.toTypedArray())
+        }
         override suspend fun saved(includeArchived: Boolean) =
             SavedOutfits(outfits = listOf(testOutfit("o1", "g1")), archivedCount = archived)
         override suspend fun keep(suggestion: Suggestion) = log("keep ${suggestion.id}")
@@ -101,6 +111,88 @@ class OutfitsScreenModelTest {
         model.onSeedCleared()
         advanceUntilIdle()
         assertNull(source.requests.last().seedGarmentId)
+    }
+
+    private fun OutfitsScreenModel.firstOutfit() = state.value.suggestions.first().outfit.garments.map { it.id }
+
+    @Test
+    fun `swapping a garment changes that one, on the same card, as another outfit`() = runTest {
+        val source = FakeSource().apply { next = listOf(suggestion("s1", "top", "shoes1"), suggestion("s2", "g3", "g4")) }
+        val model = OutfitsScreenModel(this, source)
+        model.generate()
+        advanceUntilIdle()
+        // Rated and saved, both of which are about the outfit with the old shoes.
+        model.onRated(model.state.value.suggestions.first(), 2)
+        model.onSaveRequested(model.state.value.suggestions.first())
+        advanceUntilIdle()
+
+        model.onSwapRequested(model.state.value.suggestions.first(), "shoes1")
+        advanceUntilIdle()
+
+        val swapped = model.state.value.suggestions.first()
+        assertEquals(listOf("top", "shoes2"), model.firstOutfit())
+        assertEquals("s1", swapped.cardId, "the card stays where it is")
+        assertEquals("swap1", swapped.id, "a row under the old id says what the old outfit was")
+        assertNull(swapped.rating)
+        assertFalse(swapped.saved)
+        assertEquals(listOf("g3", "g4"), model.state.value.suggestions.last().outfit.garments.map { it.id })
+    }
+
+    @Test
+    fun `tapping the same shoes again walks on through them, and round to the start`() = runTest {
+        val source = FakeSource().apply { next = listOf(suggestion("s1", "top", "shoes1")) }
+        val model = OutfitsScreenModel(this, source)
+        model.generate()
+        advanceUntilIdle()
+
+        val worn = mutableListOf<String>()
+        repeat(5) {
+            val card = model.state.value.suggestions.first()
+            model.onSwapRequested(card, card.outfit.garments.last().id)
+            advanceUntilIdle()
+            worn += model.firstOutfit().last()
+        }
+
+        assertEquals(listOf("shoes2", "shoes3", "shoes1", "shoes2", "shoes3"), worn)
+    }
+
+    @Test
+    fun `with nothing else to wear the outfit stays, and the card says so until something else happens`() = runTest {
+        val source = FakeSource().apply {
+            next = listOf(suggestion("s1", "top", "shoes1"))
+            shoes = listOf("shoes1")
+        }
+        val model = OutfitsScreenModel(this, source)
+        model.generate()
+        advanceUntilIdle()
+
+        model.onSwapRequested(model.state.value.suggestions.first(), "shoes1")
+        advanceUntilIdle()
+        assertEquals(listOf("top", "shoes1"), model.firstOutfit())
+        assertEquals("s1", model.state.value.nothingToSwapOn)
+        assertNull(model.state.value.error, "nothing failed")
+
+        model.generate()
+        advanceUntilIdle()
+        assertNull(model.state.value.nothingToSwapOn)
+    }
+
+    @Test
+    fun `two quick taps swap once`() = runTest {
+        // Both ask about the outfit on screen when they were tapped, and the
+        // second answer is about one that is no longer there.
+        val source = FakeSource().apply { next = listOf(suggestion("s1", "top", "shoes1")) }
+        val model = OutfitsScreenModel(this, source)
+        model.generate()
+        advanceUntilIdle()
+
+        val card = model.state.value.suggestions.first()
+        model.onSwapRequested(card, "shoes1")
+        model.onSwapRequested(card, "shoes1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("top", "shoes2"), model.firstOutfit())
+        assertEquals("swap1", model.state.value.suggestions.first().id)
     }
 
     @Test

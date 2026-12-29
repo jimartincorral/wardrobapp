@@ -19,6 +19,7 @@ import com.wardrobapp.domain.DuplicateCandidate
 import com.wardrobapp.presentation.OutfitDraft
 import com.wardrobapp.presentation.OutfitsScreenState.Suggestion
 import com.wardrobapp.presentation.SuggestionRequest
+import com.wardrobapp.presentation.SwapRequest
 import com.wardrobapp.presentation.WardrobeQuery
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
@@ -321,6 +322,8 @@ private fun Route.outfits() {
     }
 
     post(Routes.SUGGESTIONS) { call.respond(wardrobe.outfitList.suggest(call.receive<SuggestionRequest>())) }
+
+    post(Routes.SUGGESTION_SWAP) { call.respondOrNotFound(wardrobe.outfitList.swap(call.receive<SwapRequest>())) }
 
     post(Routes.SUGGESTION_KEPT) {
         wardrobe.outfitList.keep(call.receive<Suggestion>())

@@ -2,8 +2,13 @@ package com.wardrobapp.presentation
 
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.SuggestionPreferences
+import com.wardrobapp.domain.Temperature
+import com.wardrobapp.domain.Weather
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -89,5 +94,28 @@ class OutfitFiltersTest {
         val occasions = filters.occasionChips()
         assertEquals(FilterChip<Occasion>(null, false), occasions.first())
         assertEquals(listOf(Occasion.WORK), occasions.filter { it.active }.map { it.value })
+    }
+
+    @Test
+    fun `changing the temperature keeps the rain, and tapping it off takes both`() {
+        val cold = OutfitFilters().withTemperatureSelected(Temperature.COLD)
+        assertEquals(Weather(Temperature.COLD), cold.weather)
+
+        val wet = cold.withRainToggled()
+        assertEquals(Weather(Temperature.MILD, rain = true), wet.withTemperatureSelected(Temperature.MILD).weather)
+        assertNull(wet.withTemperatureSelected(Temperature.COLD).weather)
+        assertEquals(cold, wet.withRainToggled())
+    }
+
+    @Test
+    fun `rain with no temperature is not weather`() {
+        assertNull(OutfitFilters().withRainToggled().weather)
+    }
+
+    @Test
+    fun `the engine is asked for all of it`() {
+        val filters = OutfitFilters(listOf(Season.SUMMER), Occasion.WORK, Weather(Temperature.HOT))
+        assertEquals(SuggestionPreferences(listOf(Season.SUMMER), Occasion.WORK, Weather(Temperature.HOT)), filters.toPreferences())
+        assertFalse(OutfitFilters(weather = Weather(Temperature.HOT)).isUnfiltered)
     }
 }

@@ -14,12 +14,12 @@ them from. An `ImageVector` built in Kotlin draws the same on every platform,
 needs no resource lookup, and a missing glyph is a compile error rather than a
 crash in the middle of composing a screen. It is the approach
 TimoPtr/mdi-icons takes for the whole Material Design Icons catalogue; this is
-the same idea for the twenty-three this app uses.
+the same idea for the couple of dozen this app uses.
 
 Why not that library, or material-icons-extended. The library is the
 Pictogrammers set, whose drawings are not Google's Material glyphs the app is
 designed with -- `swap-vertical` is not `swap_vert`. And material-icons-extended
-carries every glyph Google has drawn in order to hand this app twenty-three,
+carries every glyph Google has drawn in order to hand this app two dozen,
 which is the trade `Glyphs.kt` already explains refusing.
 
 Why SVG as the source. It is what Google publishes the glyphs as, so a new one
@@ -129,7 +129,7 @@ import androidx.compose.ui.unit.dp
  * The vendored glyphs, as vectors built in code.
  *
  * Reached through [Glyph] rather than directly, which is where the reasoning
- * lives. Each is built on first use and kept: twenty-three small vectors, most
+ * lives. Each is built on first use and kept: a couple of dozen small vectors, most
  * of which a given session never draws.
  */
 internal object GlyphVectors {

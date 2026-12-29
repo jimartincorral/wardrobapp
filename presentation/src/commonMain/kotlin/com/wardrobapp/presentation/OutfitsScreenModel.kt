@@ -4,8 +4,10 @@ import com.wardrobapp.data.GarmentRecord
 import com.wardrobapp.data.OutfitRecord
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.Weather
 import com.wardrobapp.presentation.OutfitsScreenState.Suggestion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +36,19 @@ data class SuggestionRequest(
     val explore: Boolean = false,
 )
 
+/** One garment of a suggestion to be changed for the next best thing; see swapGarment in :domain. */
+@Serializable
+data class SwapRequest(
+    /** What is asked of outfits on the screen as it stands, since the garment that replaces one answers to the same. */
+    val filters: OutfitFilters,
+    /** The outfit as it is now. */
+    val garmentIds: List<String>,
+    /** The one to change. */
+    val replacedId: String,
+    /** What has already been worn on this card in this sitting, so a second tap moves on. */
+    val tried: List<String>,
+)
+
 /** The saved outfits, and how many are archived whether or not they are shown. */
 @Serializable
 data class SavedOutfits(val outfits: List<OutfitRecord>, val archivedCount: Long)
@@ -50,6 +65,14 @@ interface OutfitsSource {
      * holds the wardrobe; the engine only ever sees their answers.
      */
     suspend fun suggest(request: SuggestionRequest): List<Suggestion>
+
+    /**
+     * A suggestion with one garment changed; null when there is nothing else to
+     * wear there. A new suggestion with an id of its own, because it is another
+     * outfit: the first may be saved or rated already, and a row under its id
+     * says what *it* was.
+     */
+    suspend fun swap(request: SwapRequest): Suggestion?
 
     suspend fun saved(includeArchived: Boolean): SavedOutfits
 
@@ -104,6 +127,18 @@ class OutfitsScreenModel(
     }
 
     /**
+     * Dress for this weather, or for the time of year when it is null.
+     *
+     * Suggests again at once, unlike the season chips above it: those wait for
+     * the button because somebody may be setting two of them, and Home, which
+     * is where this is asked, has no button.
+     */
+    fun onWeatherChanged(weather: Weather?) {
+        _state.update { it.copy(filters = it.filters.copy(weather = weather)) }
+        generate()
+    }
+
+    /**
      * Build every suggestion around one garment.
      *
      * The engine has supported this from the start and nothing ever asked it to:
@@ -127,7 +162,14 @@ class OutfitsScreenModel(
         generate()
     }
 
+    /** The batch being asked for, so that asking again is instead of it rather than as well. */
+    private var generating: Job? = null
+
     fun generate() {
+        // Two taps on Home's weather are two questions, and the first answer to
+        // arrive late would be dressed for weather no longer selected.
+        generating?.cancel()
+
         val request = _state.value.let { state ->
             SuggestionRequest(
                 filters = state.filters,
@@ -137,17 +179,79 @@ class OutfitsScreenModel(
             )
         }
         clearError()
-        _state.update { it.copy(generating = true) }
+        _state.update { it.copy(generating = true, nothingToSwapOn = null) }
 
-        scope.launch {
+        generating = scope.launch {
             attempt { source.suggest(request) }
                 .onSuccess { suggested ->
+                    // A fresh batch is fresh cards, so nothing has been tried on them.
+                    triedOn.clear()
                     _state.update { it.copy(generating = false, hasGenerated = true, suggestions = suggested) }
                 }
                 .onFailure { e ->
                     _state.update { it.copy(generating = false, hasGenerated = true) }
                     showError(e)
                 }
+        }
+    }
+
+    /**
+     * Every garment each place on each card has held since the outfit was
+     * suggested, by [Suggestion.cardId] and position. What lets a second tap on
+     * the shoes offer a third pair rather than hand back the first. By position,
+     * which a swap keeps, so coming round to the start of the shoes does not
+     * also forget which shirts were tried.
+     */
+    private val triedOn = mutableMapOf<Pair<String, Int>, Set<String>>()
+
+    /**
+     * Change one garment of a suggestion for the next best thing.
+     *
+     * Not a rating, and nothing is learned from it. It is tempting: somebody has
+     * pointed at the one piece that was wrong, which is more than a star rating
+     * ever says. But the usual reason a pair of shoes will not do is that they are
+     * wet, or upstairs, or were worn yesterday, and an engine that took it for a
+     * dislike would stop suggesting somebody's favourites. The outfit they end up
+     * with can be rated, and that says what a rating says.
+     */
+    fun onSwapRequested(suggestion: Suggestion, garmentId: String) {
+        val card = suggestion.cardId
+        val place = card to suggestion.outfit.garments.indexOfFirst { it.id == garmentId }
+        val tried = triedOn[place].orEmpty() + garmentId
+        val request = SwapRequest(
+            filters = _state.value.filters,
+            garmentIds = suggestion.outfit.garments.map { it.id },
+            replacedId = garmentId,
+            tried = tried.toList(),
+        )
+        clearError()
+        _state.update { it.copy(nothingToSwapOn = null) }
+
+        scope.launch {
+            attempt { source.swap(request) }
+                .onSuccess { swapped ->
+                    if (swapped == null) {
+                        _state.update { it.copy(nothingToSwapOn = card) }
+                        return@onSuccess
+                    }
+                    // One tried before means the walk has come round to the start,
+                    // so it starts again with nothing tried. Not even the one just
+                    // taken off, or the second time round would skip it.
+                    val arrived = swapped.outfit.garments.map { it.id } - request.garmentIds.toSet()
+                    triedOn[place] = if (arrived.any { it in tried }) emptySet() else tried
+
+                    _state.update { current ->
+                        current.copy(
+                            suggestions = current.suggestions.map {
+                                // By id, not by card: two quick taps are two
+                                // answers about the same outfit, and the second
+                                // is about one that is no longer there.
+                                if (it.id == suggestion.id) swapped.copy(swappedOnCard = card) else it
+                            },
+                        )
+                    }
+                }
+                .onFailure { e -> showError(e) }
         }
     }
 

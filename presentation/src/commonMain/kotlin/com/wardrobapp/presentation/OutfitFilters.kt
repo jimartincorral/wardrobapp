@@ -2,6 +2,9 @@ package com.wardrobapp.presentation
 
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.SuggestionPreferences
+import com.wardrobapp.domain.Temperature
+import com.wardrobapp.domain.Weather
 import kotlinx.serialization.Serializable
 
 /**
@@ -20,9 +23,18 @@ import kotlinx.serialization.Serializable
 data class OutfitFilters(
     val seasons: List<Season> = emptyList(),
     val occasion: Occasion? = null,
+    /**
+     * What it is like out. Asked on Home, about today, and not on the outfits
+     * screen: that one is for any outfit for any day, and its season chips are
+     * how it is told about the cold. See TodayScreenModel.
+     */
+    val weather: Weather? = null,
 ) {
     /** True when nothing is filtered, which is what the empty-state copy turns on. */
-    val isUnfiltered: Boolean get() = seasons.isEmpty() && occasion == null
+    val isUnfiltered: Boolean get() = seasons.isEmpty() && occasion == null && weather == null
+
+    /** The same, as the engine is asked for it. */
+    fun toPreferences() = SuggestionPreferences(seasons = seasons, occasion = occasion, weather = weather)
 }
 
 /**
@@ -68,3 +80,22 @@ fun OutfitFilters.withSeasonToggled(season: Season?): OutfitFilters {
  */
 fun OutfitFilters.withOccasionSelected(occasion: Occasion?): OutfitFilters =
     if (occasion == null || occasion == this.occasion) copy(occasion = null) else copy(occasion = occasion)
+
+/** The temperatures Home asks about, and which is on. */
+fun OutfitFilters.temperatureChips(): List<FilterChip<Temperature>> =
+    Temperature.entries.map { FilterChip(it, it == weather?.temperature) }
+
+/**
+ * Tapping a temperature. Changing it keeps the rain, which has not stopped; and
+ * tapping the one that is on clears both, since an answer to "what is it like
+ * out" with no temperature in it is not one the engine has a use for.
+ */
+fun OutfitFilters.withTemperatureSelected(temperature: Temperature): OutfitFilters =
+    if (temperature == weather?.temperature) {
+        copy(weather = null)
+    } else {
+        copy(weather = Weather(temperature, rain = weather?.rain == true))
+    }
+
+/** Tapping rain, which is offered once there is a temperature for it to go with. */
+fun OutfitFilters.withRainToggled(): OutfitFilters = copy(weather = weather?.let { it.copy(rain = !it.rain) })

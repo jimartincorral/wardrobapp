@@ -51,6 +51,14 @@ data class OutfitsScreenState(
     val showingArchived: Boolean = false,
     /** How many are put away, so the toggle can say whether it is worth tapping. */
     val archivedCount: Long = 0,
+    /**
+     * The card whose last swap found nothing else to wear, by its [Suggestion.cardId].
+     *
+     * Said on the card rather than in [error]: nothing failed, and a red line at
+     * the top of the screen about one photo three cards down answers a question
+     * nobody asked it.
+     */
+    val nothingToSwapOn: String? = null,
 ) {
     /**
      * A suggestion with the id it will be saved under.
@@ -66,5 +74,18 @@ data class OutfitsScreenState(
         /** The rating given in this session, if any. */
         val rating: Int? = null,
         val saved: Boolean = false,
-    )
+        /**
+         * Which card on the screen this is, where that is not its [id]: set when
+         * a garment is swapped, since the outfit is then another outfit, with an
+         * id of its own, on the card the first one was on. See [cardId].
+         */
+        val swappedOnCard: String? = null,
+    ) {
+        /**
+         * What a list keys the card by. The id would do until a swap changes it,
+         * and then the card would leave and a new one land in its place, for a
+         * change of shoes.
+         */
+        val cardId: String get() = swappedOnCard ?: id
+    }
 }

@@ -48,6 +48,7 @@ class OutfitsViewModel(container: AppContainer) : ViewModel() {
     fun generate() = model.generate()
     fun onSaveRequested(suggestion: Suggestion) = model.onSaveRequested(suggestion)
     fun onRated(suggestion: Suggestion, rating: Int) = model.onRated(suggestion, rating)
+    fun onSwapRequested(suggestion: Suggestion, garmentId: String) = model.onSwapRequested(suggestion, garmentId)
     fun onKeepRequested() = model.onKeepRequested()
     fun onKeepDismissed() = model.onKeepDismissed()
     fun onArchivedToggled() = model.onArchivedToggled()

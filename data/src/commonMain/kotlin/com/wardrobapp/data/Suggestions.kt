@@ -8,9 +8,11 @@ import com.wardrobapp.domain.Season
 import com.wardrobapp.domain.RatedExample
 import com.wardrobapp.domain.StyleLookup
 import com.wardrobapp.domain.SuggestionContext
+import com.wardrobapp.domain.SuggestionPreferences
 import com.wardrobapp.domain.TasteModel
 import com.wardrobapp.domain.fitTasteModel
 import com.wardrobapp.domain.outfitFeatures
+import com.wardrobapp.domain.swapGarment
 import com.wardrobapp.domain.tasteVector
 import com.wardrobapp.domain.buildSuggestions
 import kotlinx.serialization.Serializable
@@ -140,6 +142,44 @@ class Suggestions(
                 garments = outfit.garments.mapNotNull { byId[it.id] },
             )
         }
+    }
+
+    /**
+     * One garment of a suggested outfit changed for the next best thing in the
+     * wardrobe; null when there is nothing else to wear there. See swapGarment
+     * in :domain for what "next best" is and what [tried] is for.
+     *
+     * The outfit is looked up among everything, retired garments included, and
+     * what could replace one only among what is in use. A suggestion can sit on
+     * screen while one of its garments is archived, and that garment is still
+     * what the rest of the outfit was chosen to go with; what may be offered
+     * instead is the question the available set answers, as in [suggest]. One
+     * deleted since is simply not in the outfit any more, and swapping *it* has
+     * no answer, since nothing says what it was.
+     */
+    fun swap(
+        garmentIds: List<String>,
+        replacedId: String,
+        currentSeason: Season,
+        preferences: SuggestionPreferences?,
+        tried: Set<String>,
+    ): SuggestedOutfit? {
+        val everything = garments.allGarments(GarmentQueries.Filters(availableOnly = false))
+        val byId = everything.associateBy { it.id }
+        val swapped = swapGarment(
+            // A swap rolls no dice; see swapGarment.
+            context(everything.filter { it.isAvailable }.map { it.toDomain() }, currentSeason, random = { 0.0 }),
+            outfit = garmentIds.mapNotNull { byId[it]?.toDomain() },
+            replacedId = replacedId,
+            preferences = preferences,
+            tried = tried,
+        ) ?: return null
+        return SuggestedOutfit(
+            name = swapped.name,
+            score = swapped.score,
+            reasons = swapped.reasons,
+            garments = swapped.garments.mapNotNull { byId[it.id] },
+        )
     }
 
     /** What the engine is told about the reader, over [pool]. */

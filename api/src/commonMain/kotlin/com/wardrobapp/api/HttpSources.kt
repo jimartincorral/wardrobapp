@@ -30,6 +30,7 @@ import com.wardrobapp.presentation.StatisticsCounts
 import com.wardrobapp.presentation.StatisticsSource
 import com.wardrobapp.presentation.StorageFigures
 import com.wardrobapp.presentation.SuggestionRequest
+import com.wardrobapp.presentation.SwapRequest
 import com.wardrobapp.presentation.WardrobeQuery
 import com.wardrobapp.presentation.WardrobeSource
 import io.ktor.client.HttpClient
@@ -187,6 +188,9 @@ class HttpOutfitsSource(private val http: HttpClient) : OutfitsSource {
 
     override suspend fun suggest(request: SuggestionRequest): List<Suggestion> =
         http.postJson(Routes.SUGGESTIONS, request).body()
+
+    override suspend fun swap(request: SwapRequest): Suggestion? =
+        orNullIfMissing { http.postJson(Routes.SUGGESTION_SWAP, request).body<Suggestion>() }
 
     override suspend fun saved(includeArchived: Boolean): SavedOutfits =
         http.get(Routes.OUTFITS) { parameter("archived", includeArchived) }.body()

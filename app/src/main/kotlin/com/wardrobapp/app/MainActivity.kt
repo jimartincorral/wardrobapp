@@ -101,6 +101,7 @@ import com.wardrobapp.ui.PhoneSyncSection
 import com.wardrobapp.ui.RestoreDialog
 import com.wardrobapp.ui.SETTINGS
 import com.wardrobapp.ui.TasteTrainingScreen
+import com.wardrobapp.ui.TodaySection
 import com.wardrobapp.ui.UndoSnackbar
 import com.wardrobapp.ui.STATISTICS
 import com.wardrobapp.ui.SettingsScreen
@@ -426,6 +427,7 @@ class MainActivity : AppCompatActivity() {
                                         onOutfitsRequested = { navigator.switchTo(OUTFITS) },
                                         onStatisticsRequested = { navigator.switchTo(STATISTICS) },
                                         onSettingsRequested = { navigator.switchTo(SETTINGS) },
+                                        onGarmentOpened = { navigator.openGarment(it) },
                                     )
                                 }
 
@@ -791,6 +793,7 @@ class MainActivity : AppCompatActivity() {
         onOutfitsRequested: () -> Unit,
         onStatisticsRequested: () -> Unit,
         onSettingsRequested: () -> Unit,
+        onGarmentOpened: (String) -> Unit,
     ) {
         val model: HomeViewModel = viewModel(
             factory = viewModelFactory { initializer { HomeViewModel(container) } }
@@ -863,6 +866,23 @@ class MainActivity : AppCompatActivity() {
                 rated = state.rated.takeIf { known },
             ),
             onTrainRequested = onTrainRequested,
+            today = {
+                val today = model.today
+                val ideas by today.ideas.state.collectAsStateWithLifecycle()
+
+                TodaySection(
+                    state = ideas,
+                    onTemperatureTapped = today::onTemperatureTapped,
+                    onRainTapped = today::onRainTapped,
+                    onOutfitsRequested = onOutfitsRequested,
+                    onSave = today.ideas::onSaveRequested,
+                    onRate = today.ideas::onRated,
+                    onSwap = today.ideas::onSwapRequested,
+                    onKeep = today.ideas::onKeepRequested,
+                    onKeepDismissed = today.ideas::onKeepDismissed,
+                    onGarmentOpened = onGarmentOpened,
+                )
+            },
         )
     }
 
@@ -1361,6 +1381,7 @@ class MainActivity : AppCompatActivity() {
             onArchivedToggled = model::onArchivedToggled,
             onSave = model::onSaveRequested,
             onRate = model::onRated,
+            onSwap = model::onSwapRequested,
             onPinToggled = model::onPinToggled,
             onDeleteRequested = model::onDeleteRequested,
             onDeleteConfirmed = model::onDeleteConfirmed,

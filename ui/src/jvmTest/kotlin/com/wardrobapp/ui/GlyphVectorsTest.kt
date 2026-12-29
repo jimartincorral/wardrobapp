@@ -25,6 +25,7 @@ class GlyphVectorsTest {
         "Archive" to GlyphVectors.Archive,
         "AutoAwesome" to GlyphVectors.AutoAwesome,
         "AutoFixHigh" to GlyphVectors.AutoFixHigh,
+        "Autorenew" to GlyphVectors.Autorenew,
         "Bookmark" to GlyphVectors.Bookmark,
         "BookmarkBorder" to GlyphVectors.BookmarkBorder,
         "ChevronRight" to GlyphVectors.ChevronRight,
@@ -48,8 +49,8 @@ class GlyphVectorsTest {
 
     @Test
     fun `every glyph builds, at the size the drawables were`() {
-        // Twenty-three, as art/glyphs holds; GlyphSourcesTest checks the names.
-        assertEquals(23, glyphs.size)
+        // As many as art/glyphs holds; GlyphSourcesTest checks the names.
+        assertEquals(24, glyphs.size)
 
         for ((name, glyph) in glyphs) {
             assertEquals(24.dp, glyph.defaultWidth, name)

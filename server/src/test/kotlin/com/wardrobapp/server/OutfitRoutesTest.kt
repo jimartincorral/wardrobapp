@@ -5,6 +5,7 @@ import com.wardrobapp.domain.Season
 import com.wardrobapp.presentation.OutfitDraft
 import com.wardrobapp.presentation.OutfitFilters
 import com.wardrobapp.presentation.SuggestionRequest
+import com.wardrobapp.presentation.SwapRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -73,6 +74,24 @@ class OutfitRoutesTest {
 
         outfits.unarchive(rated.id)
         assertFalse(outfitEdit.outfit(rated.id)!!.isArchived)
+    }
+
+    @Test
+    fun `one garment of a suggestion is swapped on the server, or there is nothing to swap it for`() = serverTest {
+        val top = addGarment(category = "tops", subcategory = "T-Shirt")
+        val trousers = addGarment(category = "bottoms", subcategory = "Jeans")
+        val worn = addGarment(category = "shoes", subcategory = "Sneakers", colour = "#FFFFFF")
+        val other = addGarment(category = "shoes", subcategory = "Boots", colour = "#000000")
+        val outfit = listOf(top.id, trousers.id, worn.id)
+
+        val swapped = outfits.swap(SwapRequest(OutfitFilters(), outfit, replacedId = worn.id, tried = emptyList()))!!
+        assertEquals(listOf(top.id, trousers.id, other.id), swapped.outfit.garments.map { it.id })
+
+        // Another outfit, and saved as one: under its own id, with its own shoes.
+        outfits.keep(swapped)
+        assertEquals(listOf(top.id, trousers.id, other.id), outfitEdit.outfit(swapped.id)!!.garmentIds)
+
+        assertNull(outfits.swap(SwapRequest(OutfitFilters(), outfit, replacedId = top.id, tried = emptyList())))
     }
 
     @Test

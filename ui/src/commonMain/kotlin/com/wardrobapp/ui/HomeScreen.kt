@@ -32,14 +32,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.wardrobapp.ui.resources.outfits_suggest
 import com.wardrobapp.ui.resources.home_recent_title
 import com.wardrobapp.ui.resources.home_open_wardrobe_action
 import com.wardrobapp.presentation.garmentCaptionFor
 import com.wardrobapp.presentation.GarmentCaption
 import com.wardrobapp.data.GarmentRecord
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
@@ -110,11 +108,11 @@ fun HomeScreen(
     caption: GarmentCaption = garmentCaptionFor(null),
     onRecentOpened: (String) -> Unit = {},
     /**
-     * A couple of outfit suggestions, for the desktop's "Outfit ideas": a slot,
-     * because they come with an outfits model of their own (see OutfitIdeas).
-     * Null on the phone, whose Home links to the outfits tab instead.
+     * What to wear today, at the top: a slot, because it comes with a model of
+     * its own (see [TodaySection]). Left out over an empty wardrobe, where
+     * First steps already says what there is to do about it.
      */
-    outfitIdeas: (@Composable () -> Unit)? = null,
+    today: (@Composable () -> Unit)? = null,
     /**
      * Whether to offer a training session: a card that is there while the
      * wardrobe has few ratings and goes once it has a round's worth. Whether
@@ -139,7 +137,7 @@ fun HomeScreen(
             recent = recent,
             caption = caption,
             onRecentOpened = onRecentOpened,
-            outfitIdeas = outfitIdeas,
+            today = today,
             trainingOffered = trainingOffered,
             onTrainRequested = onTrainRequested,
         )
@@ -163,6 +161,11 @@ fun HomeScreen(
                         onStep = onFirstStep,
                     )
                 }
+            }
+
+            // Then what somebody opened the app for, most mornings.
+            if (today != null && state.items > 0) {
+                item { today() }
             }
 
             item {
@@ -312,8 +315,8 @@ private fun AddGarmentButton(onAddRequested: () -> Unit, modifier: Modifier = Mo
  * Home on a desktop-width window: a dashboard rather than a column of links.
  *
  * The phone's Home is a way to everywhere else, which on a monitor the rail
- * already is. So the left two thirds show the wardrobe itself -- what was added
- * last, and a couple of outfits made from it -- and the right third keeps the
+ * already is. So the left two thirds show the wardrobe itself -- a couple of
+ * outfits for today, and what was added last -- and the right third keeps the
  * shortcuts the rail does not have words for. The outfits shortcut is the one
  * dropped: the ideas beside it are the outfits tab, already open.
  */
@@ -333,7 +336,7 @@ private fun ExpandedHome(
     recent: List<GarmentRecord>,
     caption: GarmentCaption,
     onRecentOpened: (String) -> Unit,
-    outfitIdeas: (@Composable () -> Unit)?,
+    today: (@Composable () -> Unit)?,
     trainingOffered: Boolean,
     onTrainRequested: () -> Unit,
 ) {
@@ -375,6 +378,10 @@ private fun ExpandedHome(
 
                     state.error?.let { Unreadable(it, onRetry) }
 
+                    if (today != null && state.items > 0) {
+                        Box(modifier = Modifier.padding(top = 12.dp)) { today() }
+                    }
+
                     // Left out until there is something in it. An empty wardrobe
                     // already says so in the count above, and in the first-steps
                     // card beside it.
@@ -407,40 +414,6 @@ private fun ExpandedHome(
                                 Spacer(modifier = Modifier.weight(1f))
                             }
                         }
-                    }
-
-                    if (outfitIdeas != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.padding(top = 20.dp),
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(Res.string.home_outfits_title),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Text(
-                                    stringResource(Res.string.home_outfits_detail),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-
-                            OutlinedButton(
-                                onClick = onOutfitsRequested,
-                                contentPadding = PaddingValues(start = 16.dp, end = 24.dp),
-                                modifier = Modifier.height(40.dp).clickCursor(),
-                            ) {
-                                Icon(Glyph.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Text(
-                                    stringResource(Res.string.outfits_suggest),
-                                    modifier = Modifier.padding(start = 8.dp),
-                                )
-                            }
-                        }
-
-                        outfitIdeas()
                     }
                 }
 

@@ -35,6 +35,8 @@ import com.wardrobapp.domain.Formality
 import com.wardrobapp.domain.GarmentAttributes
 import com.wardrobapp.domain.Pattern
 import com.wardrobapp.domain.Season
+import com.wardrobapp.domain.Temperature
+import com.wardrobapp.domain.Weather
 import com.wardrobapp.domain.Weight
 import com.wardrobapp.domain.UnsafeUrlReason
 import com.wardrobapp.domain.WardrobeGap
@@ -265,7 +267,8 @@ class WireTypesTest {
         )
         add(Distribution("tops", 3))
         add(LifespanEntry(garmentId = "g1", category = "tops", subcategories = listOf("shirt"), days = 400))
-        add(OutfitFilters(seasons = Season.entries.toList(), occasion = Occasion.entries.last()))
+        add(Weather(Temperature.HOT, rain = true))
+        add(OutfitFilters(seasons = Season.entries.toList(), occasion = Occasion.entries.last(), weather = Weather(Temperature.HOT, rain = true)))
         add(
             SuggestionRequest(
                 filters = OutfitFilters(seasons = listOf(Season.entries.last()), occasion = Occasion.entries.first()),
@@ -276,7 +279,15 @@ class WireTypesTest {
             ),
         )
         add(SavedOutfits(outfits = listOf(outfit), archivedCount = 2))
-        add(OutfitsScreenState.Suggestion(id = "s1", outfit = suggested, rating = 5, saved = true))
+        add(OutfitsScreenState.Suggestion(id = "s1", outfit = suggested, rating = 5, saved = true, swappedOnCard = "s0"))
+        add(
+            SwapRequest(
+                filters = OutfitFilters(seasons = listOf(Season.WINTER), occasion = Occasion.WORK),
+                garmentIds = listOf("g1", "g2"),
+                replacedId = "g2",
+                tried = listOf("g2", "g3"),
+            ),
+        )
         add(BackgroundEdit(images = listOf("photos/a.jpg"), cutouts = listOf("photos/a-cut.png"), discardable = "photos/old.png"))
         add(
             GarmentFormState(
