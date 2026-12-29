@@ -210,6 +210,13 @@ One app now: the Kotlin one. Anything below is built once.
 
 ## Parked
 
+- [ ] **A forecast for Today.** Home asks what it is like out, and Home Assistant
+      knows. Declined for now over the permission: reading its weather needs
+      `homeassistant_api: true`, which is not leave to read the weather but the
+      whole of Home Assistant's API, devices included, and HomeAssistantAppTest
+      exists to keep that out. One tap in the morning is the cheaper price. A
+      forecast service instead would mean network, location and a key, which is a
+      different app.
 - [ ] **A local destination for the schedule.** The automatic backup goes to Drive
       only. A copy on the same phone is half a safety net -- it survives a mistake
       and not a lost phone -- but half is more than none, and it is the answer for
