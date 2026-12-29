@@ -125,7 +125,7 @@ class OutfitDetailScreenModel(
             attempt { source.delete(outfitId) }
                 .onSuccess {
                     _state.update { it.copy(working = false, deleted = true) }
-                    undo?.offer(Deleted.OUTFIT, undo = { source.undoDelete(outfitId) })
+                    undo?.offer(Undoable.OUTFIT_DELETED, undo = { source.undoDelete(outfitId) })
                 }
                 .onFailure { e ->
                     _state.update {

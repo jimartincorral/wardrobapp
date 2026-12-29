@@ -9,6 +9,7 @@ import com.wardrobapp.presentation.SwapRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -107,6 +108,22 @@ class OutfitRoutesTest {
 
         assertEquals(2, statistics.counts().inUse)
         assertEquals(1, statistics.duplicates().size)
+    }
+
+    @Test
+    fun `what could go can be archived from the list, and put back`() = serverTest {
+        addGarment(category = "tops", subcategory = "shirt", colour = "#112233")
+        addGarment(category = "tops", subcategory = "shirt", colour = "#112233")
+        assertEquals(wardrobe.statistics.letGo(), statistics.letGo())
+        val twin = statistics.letGo().single()
+        assertNotNull(twin.sameAs)
+
+        statistics.setInUse(twin.garment.id, inUse = false)
+        assertEquals(emptyList(), statistics.letGo())
+        assertEquals(1, statistics.counts().retired)
+
+        statistics.setInUse(twin.garment.id, inUse = true)
+        assertEquals(listOf(twin.garment.id), statistics.letGo().map { it.garment.id })
     }
 
     @Test

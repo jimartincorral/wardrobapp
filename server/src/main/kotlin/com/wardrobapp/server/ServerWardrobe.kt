@@ -7,6 +7,7 @@ import com.wardrobapp.data.Gaps
 import com.wardrobapp.data.GarmentQueries
 import com.wardrobapp.data.GarmentWrites
 import com.wardrobapp.data.JdbcSqlDriver
+import com.wardrobapp.data.LettingGo
 import com.wardrobapp.data.OutfitQueries
 import com.wardrobapp.data.OutfitWrites
 import com.wardrobapp.data.RecentlyDeleted
@@ -123,6 +124,8 @@ class ServerWardrobe(
         analytics = AnalyticsQueries(database),
         duplicates = duplicates,
         gaps = Gaps(garments, outfits),
+        lettingGo = LettingGo(garments, outfits),
+        garmentWrites = garmentWrites,
         imageDirectory = photoPrefix,
         io = io,
     )

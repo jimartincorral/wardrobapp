@@ -59,6 +59,11 @@ down by category, colour and brand. It also shows how long the things you
 stopped wearing lasted, and which garments would complete outfits you can't put
 together yet. Tap any number to see the garments behind it.
 
+**Clear things out.** Still in **Statistics**, **What could go** lists the
+garments with something against them: you rate the outfits they are in low, they
+make hardly any outfits with the rest of what you own, or you have another one
+just like it. Each comes with its reason, and one tap archives it.
+
 **Find things quickly.** Filter the wardrobe by any brand, size, colour or
 material you own. View it as a list, or as a grid of two, three or four photos
 across.

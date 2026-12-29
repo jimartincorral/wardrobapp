@@ -163,7 +163,7 @@ class GarmentDetailScreenModel(
                     // over the screen this one closes into, not under a
                     // screen about to go.
                     undo?.offer(
-                        Deleted.GARMENT,
+                        Undoable.GARMENT_DELETED,
                         undo = { source.undoDelete(garmentId) },
                         expire = { source.discardDeleted(garmentId) },
                     )

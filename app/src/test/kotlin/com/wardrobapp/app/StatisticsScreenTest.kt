@@ -12,11 +12,13 @@ import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapOutfit
 import com.wardrobapp.data.GapWithPhotos
 import com.wardrobapp.data.GarmentRecord
+import com.wardrobapp.data.GarmentToLetGo
 import com.wardrobapp.data.normalizeGarmentRow
 import com.wardrobapp.domain.GapEvidence
 import com.wardrobapp.domain.MIN_WARDROBE_FOR_GAPS
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.OutfitSlot
+import com.wardrobapp.domain.OutfitsMade
 import com.wardrobapp.domain.PhantomGarment
 import com.wardrobapp.domain.Season
 import com.wardrobapp.domain.WardrobeGap
@@ -30,6 +32,8 @@ import com.wardrobapp.presentation.statisticsView
 import com.wardrobapp.ui.STATISTICS_PAGE
 import com.wardrobapp.ui.StatisticsScreen
 import com.wardrobapp.ui.duplicateTag
+import com.wardrobapp.ui.letGoArchiveTag
+import com.wardrobapp.ui.letGoTag
 import com.wardrobapp.ui.statFilterTag
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -76,6 +80,7 @@ class StatisticsScreenTest {
     private var opened: String? = null
     private var linked: WardrobeLink? = null
     private var wanted: PhantomGarment? = null
+    private var archived: String? = null
 
     private fun show(
         state: StatisticsScreenState = StatisticsScreenState(loading = false, view = view()),
@@ -90,6 +95,7 @@ class StatisticsScreenTest {
                 onSectionTapped = { tapped = it },
                 onEverySectionShown = {},
                 onGapAddRequested = { wanted = it },
+                onArchived = { archived = it },
                 onRetry = {},
             )
         }
@@ -290,8 +296,8 @@ class StatisticsScreenTest {
 
     @Test
     fun `tapping a photo opens that garment`() {
-        // The only thing this section does about what it found: retiring and
-        // deleting live on the garment screen, and this does not repeat them.
+        // The only thing this section does about what it found: a group does not
+        // say which of them should go, and what could go, below it, does.
         show(withDuplicates(open = true))
 
         scrollTo("3 garments")
@@ -332,6 +338,90 @@ class StatisticsScreenTest {
         scrollTo("Things you may own twice")
         compose.onNodeWithText("Nothing in your wardrobe looks much like anything else.")
             .assertDoesNotExist()
+    }
+
+    // ---- What could go -----------------------------------------------------
+
+    private fun showingLetGo(letGo: List<GarmentToLetGo>?, failed: Boolean = false) = StatisticsScreenState(
+        loading = false,
+        view = view(),
+        openSections = setOf(StatisticsSection.LET_GO),
+        letGo = letGo,
+        archiveFailed = failed,
+    )
+
+    @Test
+    fun `everything against a garment is said, each as the count it is`() {
+        show(
+            showingLetGo(
+                listOf(
+                    GarmentToLetGo(
+                        garment("g1"),
+                        ratedLowOver = 4,
+                        hardlyAnyOutfits = OutfitsMade(count = 0, usual = 40),
+                        sameAs = garment("g2"),
+                    ),
+                ),
+            ),
+        )
+
+        scrollTo("You also have this one")
+        compose.onNodeWithText("You tend to rate outfits with it low (4 ratings).").assertExists()
+        // Not "makes 0 good outfits".
+        compose.onNodeWithText("Nothing you own makes a good outfit with it. Others of its kind make about 40.")
+            .assertExists()
+        compose.onNodeWithText("You also have this one:").assertExists()
+    }
+
+    @Test
+    fun `the button archives the garment on its own row`() {
+        show(
+            showingLetGo(
+                listOf(
+                    GarmentToLetGo(garment("g1"), ratedLowOver = 4),
+                    GarmentToLetGo(garment("g2"), hardlyAnyOutfits = OutfitsMade(count = 1, usual = 40)),
+                ),
+            ),
+        )
+
+        scrollTo("It makes 1 good outfit with")
+        compose.onNodeWithTag(letGoArchiveTag("g2")).performClick()
+
+        assertEquals("g2", archived)
+    }
+
+    @Test
+    fun `a long list is cut short out loud, and shown whole when asked`() {
+        show(showingLetGo((1..9).map { GarmentToLetGo(garment("g$it"), ratedLowOver = 3) }))
+
+        scrollTo("Show all 9")
+        compose.onNodeWithTag(letGoTag("g9")).assertDoesNotExist()
+
+        compose.onNodeWithText("Show all 9").performClick()
+        compose.onNodeWithTag(letGoTag("g9")).assertExists()
+    }
+
+    @Test
+    fun `an archive that did not work is not a row that came back by itself`() {
+        show(showingLetGo(listOf(GarmentToLetGo(garment("g1"), ratedLowOver = 3)), failed = true))
+
+        scrollTo("That didn't work")
+        compose.onNodeWithText("That didn't work").assertExists()
+        compose.onNodeWithTag(letGoTag("g1")).assertExists()
+    }
+
+    @Test
+    fun `a wardrobe with nothing to let go says so, and only once it has looked`() {
+        show(showingLetGo(emptyList()))
+        scrollTo("Nothing stands out")
+        compose.onNodeWithText("Nothing stands out", substring = true).assertExists()
+    }
+
+    @Test
+    fun `nothing is claimed about what could go before it is known`() {
+        show(showingLetGo(null))
+        scrollTo("What could go")
+        compose.onNodeWithText("Nothing stands out", substring = true).assertDoesNotExist()
     }
 
     // ---- What you are missing ----------------------------------------------

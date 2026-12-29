@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapOutfit
 import com.wardrobapp.data.GapWithPhotos
+import com.wardrobapp.data.GarmentToLetGo
 import com.wardrobapp.domain.GapEvidence
 import com.wardrobapp.domain.MIN_WARDROBE_FOR_GAPS
 import com.wardrobapp.domain.OutfitSlot
@@ -93,6 +95,17 @@ import com.wardrobapp.ui.resources.gap_because_retired
 import com.wardrobapp.ui.resources.gap_ghost
 import com.wardrobapp.ui.resources.gap_unlocks
 import com.wardrobapp.ui.resources.gap_want
+import com.wardrobapp.ui.resources.error_action_failed
+import com.wardrobapp.ui.resources.let_go_archive
+import com.wardrobapp.ui.resources.let_go_archive_named
+import com.wardrobapp.ui.resources.let_go_few_outfits
+import com.wardrobapp.ui.resources.let_go_no_outfits
+import com.wardrobapp.ui.resources.let_go_rated_low
+import com.wardrobapp.ui.resources.let_go_same_as
+import com.wardrobapp.ui.resources.let_go_show_all
+import com.wardrobapp.ui.resources.statistics_let_go
+import com.wardrobapp.ui.resources.statistics_let_go_hint
+import com.wardrobapp.ui.resources.statistics_no_let_go
 import com.wardrobapp.ui.resources.statistics_brands
 import com.wardrobapp.ui.resources.statistics_by_brand
 import com.wardrobapp.ui.resources.statistics_by_category
@@ -149,6 +162,10 @@ fun duplicateTag(garmentId: String) = "statistics-duplicate-$garmentId"
 /** One gap's card, keyed on the slot it is about rather than on its position. */
 fun gapTag(slot: OutfitSlot) = "statistics-gap-$slot"
 
+/** One garment that could go: its row, and the button on it that archives it. */
+fun letGoTag(garmentId: String) = "statistics-let-go-$garmentId"
+fun letGoArchiveTag(garmentId: String) = "statistics-let-go-archive-$garmentId"
+
 /**
  * The scrolling page, for tests that need to reach past the fold.
  *
@@ -192,6 +209,8 @@ fun StatisticsScreen(
      */
     onEverySectionShown: (Boolean) -> Unit,
     onGapAddRequested: (PhantomGarment) -> Unit,
+    /** Archive this garment, from the list of what could go. */
+    onArchived: (String) -> Unit,
     onRetry: () -> Unit,
     /**
      * Open the shopping check (ShoppingCheckScreen), or null where nothing can
@@ -246,6 +265,8 @@ fun StatisticsScreen(
                 view = view,
                 duplicates = state.duplicates,
                 gaps = state.gaps,
+                letGo = state.letGo,
+                archiveFailed = state.archiveFailed,
                 expanded = state.expanded,
                 brandSort = state.brandSort,
                 insets = insets,
@@ -255,12 +276,15 @@ fun StatisticsScreen(
                 onBrandSortChanged = onBrandSortChanged,
                 onEverySectionShown = onEverySectionShown,
                 onGapAddRequested = onGapAddRequested,
+                onArchived = onArchived,
             )
 
             else -> Body(
                 view = view,
                 duplicates = state.duplicates,
                 gaps = state.gaps,
+                letGo = state.letGo,
+                archiveFailed = state.archiveFailed,
                 expanded = state.expanded,
                 openSections = state.openSections,
                 brandSort = state.brandSort,
@@ -271,6 +295,7 @@ fun StatisticsScreen(
                 onBrandSortChanged = onBrandSortChanged,
                 onSectionTapped = onSectionTapped,
                 onGapAddRequested = onGapAddRequested,
+                onArchived = onArchived,
             )
         }
     }
@@ -281,6 +306,8 @@ private fun Body(
     view: StatisticsView,
     duplicates: List<DuplicateGarmentGroup>?,
     gaps: List<GapWithPhotos>?,
+    letGo: List<GarmentToLetGo>?,
+    archiveFailed: Boolean,
     expanded: Set<String>,
     openSections: Set<StatisticsSection>,
     brandSort: BrandSort,
@@ -291,6 +318,7 @@ private fun Body(
     onBrandSortChanged: (BrandSort) -> Unit,
     onSectionTapped: (StatisticsSection) -> Unit,
     onGapAddRequested: (PhantomGarment) -> Unit,
+    onArchived: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.testTag(STATISTICS_PAGE).padding(insets),
@@ -410,10 +438,12 @@ private fun Body(
             }
         }
 
-        // The last two sections ask you to do something about what they found,
+        // The last three sections ask you to do something about what they found,
         // rather than telling you what is there. This one first, because adding a
         // garment you are missing is a happier errand than deciding which of two
-        // near-identical shirts to get rid of.
+        // near-identical shirts to get rid of. And that before what could go,
+        // which has those shirts in it again beside everything else that might:
+        // the narrow question first, then the wide one.
         run {
             val open = StatisticsSection.GAPS in openSections
 
@@ -448,6 +478,25 @@ private fun Body(
             if (open) {
                 item {
                     DuplicatesChart(duplicates, onGarmentOpened)
+                }
+            }
+        }
+
+        run {
+            val open = StatisticsSection.LET_GO in openSections
+
+            item {
+                SectionHeader(
+                    title = stringResource(Res.string.statistics_let_go),
+                    open = open,
+                    hint = stringResource(Res.string.statistics_let_go_hint),
+                    onClick = { onSectionTapped(StatisticsSection.LET_GO) },
+                )
+            }
+
+            if (open) {
+                item {
+                    LetGoChart(letGo, archiveFailed, onGarmentOpened, onArchived)
                 }
             }
         }
@@ -542,6 +591,8 @@ private fun ExpandedBody(
     view: StatisticsView,
     duplicates: List<DuplicateGarmentGroup>?,
     gaps: List<GapWithPhotos>?,
+    letGo: List<GarmentToLetGo>?,
+    archiveFailed: Boolean,
     expanded: Set<String>,
     brandSort: BrandSort,
     insets: PaddingValues,
@@ -551,6 +602,7 @@ private fun ExpandedBody(
     onBrandSortChanged: (BrandSort) -> Unit,
     onEverySectionShown: (Boolean) -> Unit,
     onGapAddRequested: (PhantomGarment) -> Unit,
+    onArchived: (String) -> Unit,
 ) {
     // Taken back on the way out, so a window dragged down to a phone's width goes
     // back to paying only for the sections somebody opens.
@@ -625,6 +677,12 @@ private fun ExpandedBody(
                             title = stringResource(Res.string.statistics_duplicates),
                             hint = stringResource(Res.string.statistics_duplicates_hint),
                         ) { DuplicatesChart(duplicates, onGarmentOpened) }
+                    }
+                    add {
+                        OpenSection(
+                            title = stringResource(Res.string.statistics_let_go),
+                            hint = stringResource(Res.string.statistics_let_go_hint),
+                        ) { LetGoChart(letGo, archiveFailed, onGarmentOpened, onArchived) }
                     }
                 }
 
@@ -915,10 +973,12 @@ private fun DuplicatesChart(duplicates: List<DuplicateGarmentGroup>?, onGarmentO
  * One group of garments that look like each other.
  *
  * The photos, because that is the claim being made and a reader can settle it at a
- * glance in a way no description would. Tapping one opens it, where retiring and
- * deleting already live -- this screen deliberately has no destructive action of
- * its own, since a second one would have to agree with the first about
- * confirmations and orphaned photos forever.
+ * glance in a way no description would. Tapping one opens it, where deleting
+ * lives -- this screen deliberately has no destructive action of its own, since a
+ * second one would have to agree with the first about confirmations and orphaned
+ * photos forever. (Archiving, which [LetGoRow] does have, destroys nothing.) And
+ * no button here either: a group is several garments and says nothing about which
+ * of them should go, where a row of what could go has already picked.
  */
 @Composable
 private fun DuplicateRow(group: DuplicateGarmentGroup, onGarmentOpened: (String) -> Unit) {
@@ -961,6 +1021,152 @@ private fun DuplicateRow(group: DuplicateGarmentGroup, onGarmentOpened: (String)
         )
     }
 }
+
+/**
+ * How many rows of what could go are drawn before asking for the rest.
+ *
+ * A wardrobe with a lot of the same T-shirt in it puts most of them on the list,
+ * and thirty rows of T-shirts is a section nobody gets past. The ones with most
+ * against them come first, so what is held back is what matters least -- and it
+ * is counted on the button rather than left out quietly.
+ */
+private const val LET_GO_AT_FIRST = 6
+
+@Composable
+private fun LetGoChart(
+    letGo: List<GarmentToLetGo>?,
+    archiveFailed: Boolean,
+    onGarmentOpened: (String) -> Unit,
+    onArchived: (String) -> Unit,
+) {
+    var all by remember { mutableStateOf(false) }
+
+    Chart {
+        // Above the rows, where the one that has just come back will be looked for.
+        if (archiveFailed) {
+            Text(
+                stringResource(Res.string.error_action_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            )
+        }
+
+        when {
+            // The same three answers as the two sections before it, and the same
+            // reasons for telling "still looking" from "nothing".
+            letGo == null -> Box(
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                contentAlignment = Alignment.Center,
+            ) { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
+
+            letGo.isEmpty() -> Text(
+                stringResource(Res.string.statistics_no_let_go),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(8.dp),
+            )
+
+            else -> {
+                val shown = if (all) letGo else letGo.take(LET_GO_AT_FIRST)
+                for (row in shown) {
+                    // Keyed, so that archiving one moves the rest up as
+                    // themselves rather than redrawing every photo below it.
+                    key(row.garment.id) { LetGoRow(row, onGarmentOpened, onArchived) }
+                }
+                if (shown.size < letGo.size) {
+                    TextButton(onClick = { all = true }) {
+                        Text(stringResource(Res.string.let_go_show_all, letGo.size))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One garment that could go, what there is against it, and the button.
+ *
+ * Every reason is given rather than the strongest one, because the reader is
+ * being asked to overrule them: "you have two" is easily answered with "I know",
+ * and "you have two, and you do not like how this one looks" is not.
+ *
+ * The other one of a pair is shown and not described. "The same type and colours"
+ * is what the app thinks, and whether these two really are the same is the
+ * question the row is asking.
+ */
+@Composable
+private fun LetGoRow(row: GarmentToLetGo, onGarmentOpened: (String) -> Unit, onArchived: (String) -> Unit) {
+    val garment = row.garment
+    val type = typeLabel(garment.category, garment.subcategory)
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag(letGoTag(garment.id)),
+    ) {
+        GarmentPhoto(
+            garment,
+            contentDescription = stringResource(Res.string.statistics_open_garment, type),
+            modifier = Modifier.size(56.dp).clickable { onGarmentOpened(garment.id) },
+        )
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(type, style = MaterialTheme.typography.titleSmall)
+
+            row.ratedLowOver?.let { LetGoReason(stringResource(Res.string.let_go_rated_low, it)) }
+
+            row.hardlyAnyOutfits?.let { made ->
+                LetGoReason(
+                    // A sentence of its own rather than "makes 0 good outfits",
+                    // which is how a machine says it.
+                    if (made.count == 0) {
+                        stringResource(Res.string.let_go_no_outfits, made.usual)
+                    } else {
+                        pluralStringResource(Res.plurals.let_go_few_outfits, made.count, made.count, made.usual)
+                    },
+                )
+            }
+
+            row.sameAs?.let { other ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LetGoReason(stringResource(Res.string.let_go_same_as))
+                    GarmentPhoto(
+                        other,
+                        contentDescription = stringResource(
+                            Res.string.statistics_open_garment,
+                            typeLabel(other.category, other.subcategory),
+                        ),
+                        shape = RoundedCornerShape(6.dp),
+                        inset = 2.dp,
+                        modifier = Modifier.size(36.dp).clickable { onGarmentOpened(other.id) },
+                    )
+                }
+            }
+        }
+
+        // Named for a screen reader: a column of buttons that all say "Archive"
+        // says nothing about which garment any of them is on.
+        val archive = stringResource(Res.string.let_go_archive_named, type)
+        TextButton(
+            onClick = { onArchived(garment.id) },
+            modifier = Modifier
+                .testTag(letGoArchiveTag(garment.id))
+                .semantics { contentDescription = archive },
+        ) { Text(stringResource(Res.string.let_go_archive)) }
+    }
+}
+
+@Composable
+private fun LetGoReason(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 /**
  * What to call a garment: its type, or its category when no type is recorded.

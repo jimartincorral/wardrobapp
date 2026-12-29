@@ -4,6 +4,7 @@ import com.wardrobapp.data.DuplicateGarment
 import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapWithPhotos
 import com.wardrobapp.data.GarmentRecord
+import com.wardrobapp.data.GarmentToLetGo
 import com.wardrobapp.data.InspirationRecord
 import com.wardrobapp.data.OutfitRecord
 import com.wardrobapp.data.toStoredImageRef
@@ -180,6 +181,14 @@ class HttpStatisticsSource(private val http: HttpClient) : StatisticsSource {
     override suspend fun duplicates(): List<DuplicateGarmentGroup> = http.get(Routes.STATISTICS_DUPLICATES).body()
 
     override suspend fun gaps(): List<GapWithPhotos> = http.get(Routes.STATISTICS_GAPS).body()
+
+    override suspend fun letGo(): List<GarmentToLetGo> = http.get(Routes.STATISTICS_LET_GO).body()
+
+    // The garment's own route: archiving is one thing on the server, whichever
+    // screen it was asked for from.
+    override suspend fun setInUse(id: String, inUse: Boolean) {
+        http.putJson(Routes.garmentInUse(id), Flag(inUse))
+    }
 }
 
 class HttpOutfitsSource(private val http: HttpClient) : OutfitsSource {

@@ -126,7 +126,7 @@ class GarmentDetailScreenModelTest {
         model.onConfirmed()
         // Pending work only: letting the clock run would close the window too.
         runCurrent()
-        assertEquals(Deleted.GARMENT, undo.offer.value?.deleted)
+        assertEquals(Undoable.GARMENT_DELETED, undo.offer.value?.what)
 
         undo.onUndo()
         advanceUntilIdle()

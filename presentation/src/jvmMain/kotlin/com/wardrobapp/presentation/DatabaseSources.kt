@@ -6,6 +6,7 @@ import com.wardrobapp.data.GarmentQueries
 import com.wardrobapp.data.GarmentRecord
 import com.wardrobapp.data.GarmentWrites
 import com.wardrobapp.data.Gaps
+import com.wardrobapp.data.LettingGo
 import com.wardrobapp.data.SuggestedOutfit
 import com.wardrobapp.data.Suggestions
 import com.wardrobapp.data.OutfitRecord
@@ -165,11 +166,17 @@ class DatabaseWardrobeSource(
     }
 }
 
+/** Archive a garment or put it back, dated now: the one write two screens make. */
+private fun GarmentWrites.setInUse(id: String, inUse: Boolean) =
+    if (inUse) markAvailable(id, nowTimestamp()) else markUnavailable(id, nowTimestamp())
+
 class DatabaseStatisticsSource(
     private val garments: GarmentQueries,
     private val analytics: AnalyticsQueries,
     private val duplicates: Duplicates,
     private val gaps: Gaps,
+    private val lettingGo: LettingGo,
+    private val garmentWrites: GarmentWrites,
     /** Where photos live, which the lifespan rows resolve their images against. */
     private val imageDirectory: String,
     private val io: CoroutineDispatcher,
@@ -199,6 +206,12 @@ class DatabaseStatisticsSource(
         // The clock is read here, on the side that holds the wardrobe; the
         // analysis only sees the season.
         gaps.analyze(currentSeason = seasonNow())
+    }
+
+    override suspend fun letGo() = withContext(io) { lettingGo.candidates() }
+
+    override suspend fun setInUse(id: String, inUse: Boolean) {
+        withContext(io) { garmentWrites.setInUse(id, inUse) }
     }
 
     /**
@@ -326,9 +339,7 @@ class DatabaseGarmentDetailSource(
     override suspend fun garment(id: String) = withContext(io) { garments.garment(id) }
 
     override suspend fun setInUse(id: String, inUse: Boolean) {
-        withContext(io) {
-            if (inUse) garmentWrites.markAvailable(id, nowTimestamp()) else garmentWrites.markUnavailable(id, nowTimestamp())
-        }
+        withContext(io) { garmentWrites.setInUse(id, inUse) }
     }
 
     override suspend fun delete(id: String) {

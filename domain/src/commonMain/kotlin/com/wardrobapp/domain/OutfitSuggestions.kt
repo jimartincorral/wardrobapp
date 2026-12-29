@@ -70,6 +70,8 @@ private val FINISHING_SLOTS = listOf(OutfitSlot.SHOES, OutfitSlot.OUTERWEAR, Out
  */
 private val UNSEEN_ACCESSORIES = setOf("Wallet")
 
+internal fun Garment.isUnseen() = category == "accessories" && isType(UNSEEN_ACCESSORIES)
+
 /** Accessories that are worn for the cold, and look wrong without it. */
 private val COLD_WEATHER_ACCESSORIES = setOf("Gloves", "Scarf")
 
@@ -93,7 +95,7 @@ private fun List<Garment>.rightFor(weather: Weather?): List<Garment> =
  * Whether two garments could be worn on the same kind of day: true unless
  * both have an opinion and the opinions never meet.
  */
-private fun canShareADay(garment: Garment, other: Garment): Boolean =
+internal fun canShareADay(garment: Garment, other: Garment): Boolean =
     sharesAnOccasion(garment.occasions(), other.occasions()) != false
 
 /**
@@ -168,7 +170,7 @@ private fun finishingCandidates(
             }
             suitable.filter { accessory ->
                 val types = accessory.effectiveSubcategories
-                types.none { it in UNSEEN_ACCESSORIES } &&
+                !accessory.isUnseen() &&
                     (cold || types.none { it in COLD_WEATHER_ACCESSORIES }) &&
                     (weather?.rain != true || types.none { it in SUN_ACCESSORIES })
             }
@@ -670,7 +672,7 @@ fun outfitReasons(score: OutfitScore, limit: Int = 2): List<OutfitReason> = list
  * every pair it appears in. The arithmetic was right about each pair and wrong
  * about the outfit, which is exactly what a pairwise average cannot see.
  */
-private const val LOUD_COLOUR_ALLOWANCE = 2
+internal const val LOUD_COLOUR_ALLOWANCE = 2
 
 /** What a loud colour past the allowance costs. */
 private const val LOUD_COLOUR_PENALTY = 0.8

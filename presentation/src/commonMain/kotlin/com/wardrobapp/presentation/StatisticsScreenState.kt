@@ -2,6 +2,7 @@ package com.wardrobapp.presentation
 
 import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapWithPhotos
+import com.wardrobapp.data.GarmentToLetGo
 
 /**
  * What the statistics screen is given to draw.
@@ -64,7 +65,20 @@ data class StatisticsScreenState(
      * would be making that claim on no evidence.
      */
     val gaps: List<GapWithPhotos>? = null,
+    /**
+     * What could go, or null before anyone has asked. Lazy and null-until-asked
+     * as the two above are: it is every garment against every other again, and
+     * "nothing here you would not miss" is another claim not to make unchecked.
+     */
+    val letGo: List<GarmentToLetGo>? = null,
+    /**
+     * Archiving the last one from [letGo] did not work, and it is back on the list.
+     *
+     * Said, because the row went away when it was tapped: one that comes back by
+     * itself with nothing to explain it reads as the app having missed the tap.
+     */
+    val archiveFailed: Boolean = false,
 )
 
 /** The parts of the page that open and shut, all shut to begin with. */
-enum class StatisticsSection { CATEGORY, COLOUR, BRAND, LIFESPAN, GAPS, DUPLICATES }
+enum class StatisticsSection { CATEGORY, COLOUR, BRAND, LIFESPAN, GAPS, DUPLICATES, LET_GO }

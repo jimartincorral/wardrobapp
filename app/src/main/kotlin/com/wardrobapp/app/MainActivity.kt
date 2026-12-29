@@ -1730,6 +1730,7 @@ class MainActivity : AppCompatActivity() {
             onBrandSortChanged = model::onBrandSortChanged,
             onSectionTapped = model::onSectionTapped,
             onEverySectionShown = model::onEverySectionShown,
+            onArchived = model::onArchived,
             onGapAddRequested = onGapAddRequested,
             onRetry = model::refresh,
             // Always, on the phone: with neither Gemini Nano nor the style
