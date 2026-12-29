@@ -1,7 +1,9 @@
 package com.wardrobapp.ui
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,7 +41,14 @@ fun UndoSnackbar(offer: UndoOffer?, onUndo: () -> Unit) {
     Snackbar(
         modifier = Modifier.padding(12.dp).testTag(UNDO_SNACKBAR),
         action = {
-            TextButton(onClick = onUndo) { Text(stringResource(Res.string.undo_action)) }
+            // The snackbar's own action colour. A text button left to itself is
+            // the theme's primary, which is chosen to be read on the page and not
+            // on a bar in the page's opposite colour: Undo was there and could
+            // hardly be seen.
+            TextButton(
+                onClick = onUndo,
+                colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor),
+            ) { Text(stringResource(Res.string.undo_action)) }
         },
     ) {
         Text(
