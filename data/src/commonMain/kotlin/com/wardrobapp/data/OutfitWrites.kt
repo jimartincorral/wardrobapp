@@ -101,7 +101,9 @@ class OutfitWrites(private val driver: SqlDriver) {
      * The pair scores a rating taught are not recomputed. They were learned from
      * the garments that were in the outfit when it was rated, which is what
      * actually happened -- reaching back to unlearn them would be rewriting a
-     * judgement the user made about a different set of clothes.
+     * judgement the user made about a different set of clothes. What is thought
+     * of each garment does follow the edit, being read off the outfits as they
+     * are now; see garmentOpinions in :domain.
      */
     fun update(
         id: String,
@@ -235,7 +237,11 @@ class OutfitWrites(private val driver: SqlDriver) {
 
     /**
      * Rate an outfit, replacing any previous rating and folding the change into
-     * the learned pair scores.
+     * the learned pair and colour scores.
+     *
+     * What it says about each garment is not written down anywhere: that is read
+     * off the ratings themselves when it is asked for, because it depends on all
+     * of them. See garmentOpinions in :domain.
      *
      * An outfit carries exactly one rating: re-rating is the user correcting
      * themselves, not a second opinion. The delete also collapses duplicate rows
@@ -261,26 +267,10 @@ class OutfitWrites(private val driver: SqlDriver) {
 
         OutfitQueries(driver).outfit(outfitId)?.let { outfit ->
             applyPairLearning(outfit.garmentIds, rating, previous)
-            applyGarmentLearning(outfit.garmentIds, rating, previous)
             applyColorLearning(outfit.garmentIds, rating, previous)
         }
 
         RatingRecord(ratingId, outfitId, rating, feedback, now)
-    }
-
-    /**
-     * Fold a rating into each garment's own record.
-     *
-     * A rating says something about every garment in the outfit, not only about
-     * how they pair: a garment that keeps turning up in outfits rated badly is
-     * one to reach for less, whatever it is next to. A pair score cannot express
-     * that, because it only knows about combinations already shown.
-     */
-    private fun applyGarmentLearning(garmentIds: List<String>, rating: Int, previous: Int?) {
-        for (id in garmentIds.distinct()) {
-            val next = foldRatingIntoScore(learnedScore("garment_scores", "garment_id", id), rating, previous)
-            writeLearnedScore("garment_scores", "garment_id", id, next)
-        }
     }
 
     /**
@@ -310,19 +300,14 @@ class OutfitWrites(private val driver: SqlDriver) {
                 if (relationship == ColorRelationship.UNKNOWN) continue
 
                 val key = relationship.name
-                val next = foldRatingIntoScore(
-                    learnedScore("color_harmony_scores", "relationship", key),
-                    rating,
-                    previous,
-                )
-                writeLearnedScore("color_harmony_scores", "relationship", key, next)
+                writeColorScore(key, foldRatingIntoScore(colorScore(key), rating, previous))
             }
         }
     }
 
-    /** One learned row, or null when nothing has been learned about it yet. */
-    private fun learnedScore(table: String, keyColumn: String, key: String): LearnedScore? = driver
-        .query("SELECT score, rating_count FROM $table WHERE $keyColumn = ?", listOf(key))
+    /** What is known of one kind of pairing, or null when nothing is yet. */
+    private fun colorScore(relationship: String): LearnedScore? = driver
+        .query("SELECT score, rating_count FROM color_harmony_scores WHERE relationship = ?", listOf(relationship))
         .firstOrNull()
         ?.let {
             LearnedScore(
@@ -332,20 +317,16 @@ class OutfitWrites(private val driver: SqlDriver) {
         }
 
     /**
-     * Write a learned row, inserting or updating.
+     * Write it back, inserting or updating.
      *
      * `INSERT OR REPLACE` rather than a read-then-branch: the read has already
-     * happened to fold the rating, and the two tables have a single-column key,
-     * so there is nothing to preserve that the fold has not already accounted
-     * for.
-     *
-     * The table and column names are interpolated, and are literals from this
-     * file rather than anything a caller supplies -- the values are still bound.
+     * happened to fold the rating, and the table has a single-column key, so
+     * there is nothing to preserve that the fold has not already accounted for.
      */
-    private fun writeLearnedScore(table: String, keyColumn: String, key: String, value: LearnedScore) {
+    private fun writeColorScore(relationship: String, value: LearnedScore) {
         driver.execute(
-            "INSERT OR REPLACE INTO $table ($keyColumn, score, rating_count) VALUES (?, ?, ?)",
-            listOf(key, value.score, value.count),
+            "INSERT OR REPLACE INTO color_harmony_scores (relationship, score, rating_count) VALUES (?, ?, ?)",
+            listOf(relationship, value.score, value.count),
         )
     }
 

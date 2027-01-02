@@ -28,6 +28,18 @@ One app now: the Kotlin one. Anything below is built once.
   kinds of colour pairing this wardrobe's owner actually likes, both blended
   towards the built-in defaults in proportion to the evidence behind them. The
   personalization half of Recommendation v2.
+- Working out which garment a rating was about. Every garment in an outfit used to
+  take the whole of its rating, so a jacket somebody disliked took the scarf it was
+  always suggested with down too. Each now gets what the rest of the outfit does not
+  account for, worked out over every rating at once, so the ones given before this
+  were shared out again as well.
+
+  Three things tried on the way, so they are not tried again. Allowing for how
+  generous somebody is made nothing liked for a reader who rates everything four
+  stars. Counting the garment's record for more without sharing it out did not
+  improve suggestions; sharing it out did. And teaching the *pairs* only what the
+  garments leave over was better for some readers and worse for others, so a pair
+  still takes the whole rating, as do the colours.
 - Outfits built by hand and outfits changed afterwards: one screen for both, with
   the wardrobe to pick from grouped by category and searchable, a name that falls
   back to what is in the outfit, and what the outfit is for.
@@ -71,9 +83,9 @@ One app now: the Kotlin one. Anything below is built once.
   it: black goes with anything, so it is in most of the outfits anybody rates low,
   and a run of bad ratings had it that nothing went with black.
 
-  One weakness, known: a rating teaches every garment in the outfit, so one jacket
-  somebody dislikes takes the scarf and the shoes it is always suggested with down
-  with it. They drop off again as they are rated in other company.
+  Two garments that have only ever been rated together are neither of them on it for
+  their ratings, however low: it is one or the other, and nothing says which until
+  one of them is rated without the other.
 - Backing up to Google Drive, and doing it on a schedule: connect an account, back
   up by hand or automatically, see what is in the folder, restore from any of it,
   disconnect. How often, how many to keep, whether to wait for Wi-Fi and whether to

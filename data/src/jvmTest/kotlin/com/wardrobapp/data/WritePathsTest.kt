@@ -530,7 +530,7 @@ class WritePathsTest {
 
             val learned = OutfitQueries(driver).learnedPreferences()
             assertNotNull(learned.garment("a"), schema)
-            assertTrue(learned.garment("a")!!.score > 0, "a five-star outfit taught nothing: $schema")
+            assertTrue(learned.garment("a")!!.own > 0, "a five-star outfit taught nothing: $schema")
             assertEquals(1, learned.garment("b")?.count, schema)
         }
     }
@@ -546,7 +546,7 @@ class WritePathsTest {
             outfits.rate(ratingId = "r1", outfitId = "o1", rating = 1, now = now)
 
             assertTrue(
-                OutfitQueries(driver).learnedPreferences().garment("a")!!.score < 0,
+                OutfitQueries(driver).learnedPreferences().garment("a")!!.own < 0,
                 "a one-star outfit did not teach a dislike: $schema",
             )
         }
@@ -567,7 +567,7 @@ class WritePathsTest {
 
             val learned = OutfitQueries(driver).learnedPreferences().garment("a")
             assertEquals(1, learned?.count, schema)
-            assertTrue(learned!!.score > 0, "the correction did not take: $schema")
+            assertTrue(learned!!.own > 0, "the correction did not take: $schema")
         }
     }
 
@@ -632,7 +632,7 @@ class WritePathsTest {
     }
 
     @Test
-    fun `deleting a garment takes its own score with it`() {
+    fun `deleting a garment takes what was thought of it with it`() {
         eachSchema { schema, driver, _, writes ->
             writes.insert(newGarment("a"))
             writes.insert(newGarment("b", category = "bottoms"))
@@ -645,7 +645,7 @@ class WritePathsTest {
 
             val learned = OutfitQueries(driver).learnedPreferences()
             assertNull(learned.garment("a"), schema)
-            assertNotNull(learned.garment("b"), "the wrong garment's score was deleted: $schema")
+            assertNotNull(learned.garment("b"), "the wrong garment was forgotten: $schema")
         }
     }
 

@@ -42,10 +42,10 @@ fun foldRatingIntoPair(
     rating: Int,
     previous: Int? = null,
 ): PairScore {
-    // The arithmetic is [foldRatingIntoScore], which a garment's own score and a
-    // colour pairing's score also use. It was this function's; it moved when a
-    // second thing needed it, because three copies of an inverse-EMA step is
-    // three chances to get the correction wrong in only one of them.
+    // The arithmetic is [foldRatingIntoScore], which a colour pairing's score
+    // also uses. It was this function's; it moved when a second thing needed it,
+    // because two copies of an inverse-EMA step is two chances to get the
+    // correction wrong in only one of them.
     val folded = foldRatingIntoScore(
         existing?.let { LearnedScore(score = it.score, count = it.wearCount) },
         rating,

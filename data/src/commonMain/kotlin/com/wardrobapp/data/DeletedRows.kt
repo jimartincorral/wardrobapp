@@ -44,7 +44,6 @@ class DeletedGarment internal constructor(
     val photos: List<String>,
     internal val garment: Row,
     internal val pairScores: List<Row>,
-    internal val scores: List<Row>,
     /** What happened to each outfit that held the garment. */
     internal val outfits: List<OutfitChange>,
 )

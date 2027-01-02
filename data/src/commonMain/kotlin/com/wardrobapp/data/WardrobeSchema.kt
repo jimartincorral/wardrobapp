@@ -15,6 +15,12 @@ package com.wardrobapp.data
  * missing ALTER fails there rather than as a column absent on somebody's
  * phone.
  *
+ * One table there used to be is not here. `garment_scores` held a running
+ * average for each garment, which garmentOpinions in :domain now works out from
+ * the ratings themselves. A database that has it keeps it, unread: dropping it
+ * would gain nothing, and would be the one thing done here that could not be
+ * taken back.
+ *
  * Order matters: columns are added before the indexes over them. The other way
  * round throws on an install old enough to predate `is_available`, and index
  * creation is deliberately not swallowed the way the ALTERs are.
@@ -73,12 +79,6 @@ object WardrobeSchema {
       score REAL NOT NULL DEFAULT 0,
       wear_count INTEGER NOT NULL DEFAULT 0,
       PRIMARY KEY (garment_id_a, garment_id_b)
-    );
-
-    CREATE TABLE IF NOT EXISTS garment_scores (
-      garment_id TEXT PRIMARY KEY,
-      score REAL NOT NULL DEFAULT 0,
-      rating_count INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS color_harmony_scores (

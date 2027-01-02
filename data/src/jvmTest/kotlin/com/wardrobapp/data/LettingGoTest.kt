@@ -23,21 +23,29 @@ class LettingGoTest {
     @AfterTest
     fun close() = driver.close()
 
-    private fun addGarment(id: String, added: String = "2026-01-01", available: Boolean = true) {
+    private fun addGarment(
+        id: String,
+        added: String = "2026-01-01",
+        available: Boolean = true,
+        color: String = "#000000",
+    ) {
         driver.execute(
             "INSERT INTO garments (id, image_uri, image_uris, category, subcategory, " +
                 "subcategories, tags, color_primary, color_palette, is_available, " +
                 "created_at, updated_at) VALUES (?, ?, ?, 'tops', 'Polo', '[\"Polo\"]', '[]', " +
-                "'#000000', '[\"#000000\"]', ?, ?, ?)",
-            listOf(id, "$id.jpg", "[\"$id.jpg\"]", if (available) 1 else 0, added, added),
+                "?, ?, ?, ?, ?)",
+            listOf(id, "$id.jpg", "[\"$id.jpg\"]", color, "[\"$color\"]", if (available) 1 else 0, added, added),
         )
     }
 
-    private fun rate(id: String, score: Double, count: Int) {
-        driver.execute(
-            "INSERT INTO garment_scores (garment_id, score, rating_count) VALUES (?, ?, ?)",
-            listOf(id, score, count),
-        )
+    private var outfits = 0
+
+    /** Wear these together, and say how it went. */
+    private fun rate(stars: Int, vararg garments: String) {
+        val id = "outfit${outfits++}"
+        val writes = OutfitWrites(driver)
+        writes.insert(id = id, name = id, garmentIds = garments.toList(), now = "2026-06-01")
+        writes.rate(ratingId = "rating of $id", outfitId = id, rating = stars, now = "2026-06-01")
     }
 
     @Test
@@ -63,11 +71,28 @@ class LettingGoTest {
     @Test
     fun `what the ratings taught is what it goes by`() {
         addGarment("disliked")
-        rate("disliked", score = -0.6, count = 5)
+        repeat(3) { rate(1, "disliked") }
 
         val found = subject.candidates().single()
 
-        assertEquals(5, found.ratedLowOver)
+        assertEquals(3, found.ratedLowOver)
         assertNull(found.sameAs)
+    }
+
+    @Test
+    fun `an archived garment still answers for what it did`() {
+        // Worn together and disliked until the one at fault was archived. The
+        // outfits it was in are still there with their ratings, and the other
+        // garment must not inherit them.
+        addGarment("fine", color = "#FFFFFF")
+        addGarment("at fault", color = "#B22222")
+        repeat(3) { rate(1, "fine", "at fault") }
+        repeat(3) { rate(4, "fine") }
+        repeat(2) { rate(1, "at fault") }
+        assertEquals(listOf("at fault"), subject.candidates().map { it.garment.id })
+
+        GarmentWrites(driver).markUnavailable("at fault", now = "2026-07-01")
+
+        assertEquals(emptyList(), subject.candidates())
     }
 }

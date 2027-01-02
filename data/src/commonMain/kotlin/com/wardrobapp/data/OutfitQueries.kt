@@ -4,6 +4,8 @@ import com.wardrobapp.domain.ColorRelationship
 import com.wardrobapp.domain.LearnedPreferences
 import com.wardrobapp.domain.LearnedScore
 import com.wardrobapp.domain.PairScoreLookup
+import com.wardrobapp.domain.RatedOutfit
+import com.wardrobapp.domain.garmentOpinions
 import com.wardrobapp.domain.pairKey
 
 /** Reading outfits, their ratings, and the learned pair scores. */
@@ -138,18 +140,16 @@ class OutfitQueries(private val driver: SqlDriver) {
      * questions for a batch of five outfits, and a query each would make
      * generating suggestions a visible pause.
      *
+     * A garment's record is worked out from every rating there is rather than
+     * kept, because what one rating says about a garment depends on what all the
+     * others say about the rest of the outfit; see [garmentOpinions]. [history]
+     * is for a caller that has already read it.
+     *
      * A relationship name this build does not recognise is ignored rather than
      * failing the read -- a row from a newer build, restored into an older one.
      */
-    fun learnedPreferences(): LearnedPreferences {
-        val garments = driver
-            .query("SELECT garment_id, score, rating_count FROM garment_scores")
-            .associate { row ->
-                jsString(row["garment_id"]) to LearnedScore(
-                    score = (row["score"] as Number).toDouble(),
-                    count = (row["rating_count"] as Number).toInt(),
-                )
-            }
+    fun learnedPreferences(history: List<RatedOutfit> = ratedHistory()): LearnedPreferences {
+        val garments = garmentOpinions(history)
 
         val colors = driver
             .query("SELECT relationship, score, rating_count FROM color_harmony_scores")
@@ -171,6 +171,3 @@ class OutfitQueries(private val driver: SqlDriver) {
         )
     }
 }
-
-/** One outfit and what it was rated; see [OutfitQueries.ratedHistory]. */
-data class RatedOutfit(val garmentIds: List<String>, val rating: Int)
