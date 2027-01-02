@@ -346,7 +346,7 @@ class OutfitsScreenModel(
 
         scope.launch {
             if (write { source.delete(outfit.id) }) {
-                undo?.offer(Deleted.OUTFIT, undo = { source.undoDelete(outfit.id) })
+                undo?.offer(Undoable.OUTFIT_DELETED, undo = { source.undoDelete(outfit.id) })
             }
             loadSaved()
         }

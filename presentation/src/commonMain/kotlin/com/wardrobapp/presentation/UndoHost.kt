@@ -9,15 +9,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What was deleted, for the line that offers to undo it. */
-enum class Deleted { GARMENT, OUTFIT }
+/** What was done, for the line that offers to undo it. */
+enum class Undoable { GARMENT_DELETED, OUTFIT_DELETED, GARMENT_ARCHIVED }
 
 /**
- * A delete that can still be undone: what it was, and the two things that
+ * Something that can still be undone: what it was, and the two things that
  * can happen to it -- undone, or let go of once nobody has asked.
+ *
+ * Deletes, mostly, and the words here are theirs. Archiving a garment from a list
+ * is the one that is not: it keeps nothing that has to be let go of, and it can
+ * be taken back from the garment's own screen for ever. It is offered here
+ * because the garment has just left the screen it was archived from, and a tap
+ * that lands one row out should not have to be put right by going to look for it.
  */
 class UndoOffer internal constructor(
-    val deleted: Deleted,
+    val what: Undoable,
     internal val undo: suspend () -> Boolean,
     internal val expire: suspend () -> Unit,
 )
@@ -58,9 +64,9 @@ class UndoHost(
 
     private var timer: Job? = null
 
-    /** Offer to undo a delete that has just happened. */
-    fun offer(deleted: Deleted, undo: suspend () -> Boolean, expire: suspend () -> Unit = {}) {
-        val previous = replace(UndoOffer(deleted, undo, expire))
+    /** Offer to undo something that has just happened. */
+    fun offer(what: Undoable, undo: suspend () -> Boolean, expire: suspend () -> Unit = {}) {
+        val previous = replace(UndoOffer(what, undo, expire))
         timer = scope.launch {
             previous?.let { attempt { it.expire() } }
             delay(windowMillis)

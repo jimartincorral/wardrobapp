@@ -6,6 +6,7 @@ import com.wardrobapp.data.DuplicateGarment
 import com.wardrobapp.data.DuplicateGarmentGroup
 import com.wardrobapp.data.GapOutfit
 import com.wardrobapp.data.GapWithPhotos
+import com.wardrobapp.data.GarmentToLetGo
 import com.wardrobapp.data.GarmentRecord
 import com.wardrobapp.data.InspirationRecord
 import com.wardrobapp.data.MaintenanceSummary
@@ -28,6 +29,7 @@ import com.wardrobapp.domain.ImportedGarmentPreview
 import com.wardrobapp.domain.Occasion
 import com.wardrobapp.domain.OutfitReason
 import com.wardrobapp.domain.OutfitSlot
+import com.wardrobapp.domain.OutfitsMade
 import com.wardrobapp.domain.PhantomGarment
 import com.wardrobapp.domain.ScoredOutfit
 import com.wardrobapp.domain.Fit
@@ -206,6 +208,8 @@ class WireTypesTest {
         add(DuplicateGarment(record))
         add(GapOutfit(name = "Missing shoes", garments = listOf(record, null)))
         add(GapWithPhotos(gap = gap, examples = listOf(GapOutfit("x", listOf(null))), replaces = record))
+        add(OutfitsMade(count = 1, usual = 40))
+        add(GarmentToLetGo(record, ratedLowOver = 4, hardlyAnyOutfits = OutfitsMade(0, 12), sameAs = record.copy(id = "g3")))
         add(MaintenanceSummary(examined = 10, shrunk = 3, bytesSaved = 4096, deleted = 2))
         add(DeletionKind.entries.last())
         add(deletion)

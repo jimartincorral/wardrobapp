@@ -4,6 +4,7 @@ import com.wardrobapp.presentation.UndoHost
 import android.content.Context
 import com.wardrobapp.api.DirectoryPhotoFolder
 import com.wardrobapp.api.PhoneSync
+import com.wardrobapp.data.LettingGo
 import com.wardrobapp.data.RecentlyDeleted
 import com.wardrobapp.data.AnalyticsQueries
 import com.wardrobapp.data.ArchiveBackup
@@ -84,6 +85,7 @@ class AppContainer(context: Context) {
     val suggestions = Suggestions(garments, outfits, StyleQueries(database))
     val duplicates = Duplicates(garments)
     val gaps = Gaps(garments, outfits)
+    val lettingGo = LettingGo(garments, outfits)
 
     /**
      * How the wardrobe is drawn, and where that survives a restart.

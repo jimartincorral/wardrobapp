@@ -326,7 +326,7 @@ class OutfitsScreenModelTest {
         model.onDeleteRequested(model.state.value.saved.first())
         model.onDeleteConfirmed()
         runCurrent()
-        assertEquals(Deleted.OUTFIT, undo.offer.value?.deleted)
+        assertEquals(Undoable.OUTFIT_DELETED, undo.offer.value?.what)
 
         undo.onUndo()
         advanceUntilIdle()

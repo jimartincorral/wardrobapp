@@ -85,6 +85,7 @@ object Routes {
     const val STATISTICS = "api/statistics"
     const val STATISTICS_DUPLICATES = "api/statistics/duplicates"
     const val STATISTICS_GAPS = "api/statistics/gaps"
+    const val STATISTICS_LET_GO = "api/statistics/let-go"
 
     const val STORAGE = "api/storage"
 

@@ -508,7 +508,7 @@ class Screens(
 
     @Composable
     private fun Statistics(entry: Entry) {
-        val model = entry.model { StatisticsScreenModel(it, sources.statistics) }
+        val model = entry.model { StatisticsScreenModel(it, sources.statistics, undo) }
         val state by model.state.collectAsState()
         entry.onReturn = model::refresh
 
@@ -519,6 +519,8 @@ class Screens(
             onGarmentOpened = { navigator.open(Destination.Garment(it)) },
             onBrandSortChanged = model::onBrandSortChanged,
             onSectionTapped = model::onSectionTapped,
+            onEverySectionShown = model::onEverySectionShown,
+            onArchived = model::onArchived,
             onGapAddRequested = { navigator.open(Destination.GarmentAdd(wanted = it)) },
             onRetry = model::refresh,
         )

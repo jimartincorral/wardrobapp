@@ -57,6 +57,23 @@ One app now: the Kotlin one. Anything below is built once.
   no shoes -- and tied garment types are reported as ties, because with nothing
   rated heels, flats and loafers fill a work-shoe slot identically and naming one
   would be naming the order of GARMENT_CATEGORIES as advice.
+- What could go: the other half of the gaps, on the same page. A garment is on the
+  list for one of three reasons, each with its count: the outfits it is in get
+  rated low, it makes next to no outfits where others of its kind make plenty, or
+  there is another one of it. One tap archives it, with an undo rather than a
+  question.
+
+  Three decisions, for the same reason as above. It never says "you do not wear
+  it", because there is no wear log to say it from. Making *fewer* outfits than
+  others is not held against anything -- measured that way the list was somebody's
+  work clothes and all of their jewellery -- only making almost none is. And a
+  garment is judged with the colour table as it stands, not as ratings have moved
+  it: black goes with anything, so it is in most of the outfits anybody rates low,
+  and a run of bad ratings had it that nothing went with black.
+
+  One weakness, known: a rating teaches every garment in the outfit, so one jacket
+  somebody dislikes takes the scarf and the shoes it is always suggested with down
+  with it. They drop off again as they are rated in other company.
 - Backing up to Google Drive, and doing it on a schedule: connect an account, back
   up by hand or automatically, see what is in the folder, restore from any of it,
   disconnect. How often, how many to keep, whether to wait for Wi-Fi and whether to

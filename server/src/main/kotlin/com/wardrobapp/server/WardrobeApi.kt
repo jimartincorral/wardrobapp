@@ -341,6 +341,7 @@ private fun Route.statistics() {
     get(Routes.STATISTICS) { call.respond(wardrobe.statistics.counts()) }
     get(Routes.STATISTICS_DUPLICATES) { call.respond(wardrobe.statistics.duplicates()) }
     get(Routes.STATISTICS_GAPS) { call.respond(wardrobe.statistics.gaps()) }
+    get(Routes.STATISTICS_LET_GO) { call.respond(wardrobe.statistics.letGo()) }
 }
 
 private fun Route.photos() {

@@ -35,15 +35,20 @@ class StatisticsViewModel(container: AppContainer) : ViewModel() {
             analytics = container.analytics,
             duplicates = container.duplicates,
             gaps = container.gaps,
+            lettingGo = container.lettingGo,
+            garmentWrites = container.garmentWrites,
             imageDirectory = container.imageDirectory,
             io = Dispatchers.IO,
         ),
+        undo = container.undo,
     )
 
     val state: StateFlow<StatisticsScreenState> = model.state
 
     fun refresh() = model.refresh()
     fun onSectionTapped(section: StatisticsSection) = model.onSectionTapped(section)
+    fun onEverySectionShown(shown: Boolean) = model.onEverySectionShown(shown)
+    fun onArchived(garmentId: String) = model.onArchived(garmentId)
     fun onCategoryTapped(category: String) = model.onCategoryTapped(category)
     fun onBrandSortChanged(sort: BrandSort) = model.onBrandSortChanged(sort)
 }

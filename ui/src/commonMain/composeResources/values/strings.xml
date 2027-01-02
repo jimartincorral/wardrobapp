@@ -393,6 +393,7 @@
     <string name="garment_delete_body">Its photos go too, along with what the app has learned about which garments it goes with. Any saved outfit using it loses it, and an outfit left with nothing is deleted. You can undo this for a few seconds afterwards.</string>
     <string name="undo_garment_deleted">Garment deleted</string>
     <string name="undo_outfit_deleted">Outfit deleted</string>
+    <string name="undo_garment_archived">Garment archived</string>
     <string name="undo_action">Undo</string>
     <string name="background_removing">Working on the photo…</string>
     <string name="background_remove">Remove background</string>
@@ -486,6 +487,26 @@
         <item quantity="one">%1$d outfit you cannot make today</item>
         <item quantity="other">%1$d outfits you cannot make today</item>
     </plurals>
+
+    <!--
+        What could go: the garments with something against them, and what it is.
+        Each is worded as the count it is. None of them may say "you never wear
+        it", which is the thing a reader will expect here and the thing the app
+        does not know.
+    -->
+    <string name="statistics_let_go">What could go</string>
+    <string name="statistics_let_go_hint">Archiving a garment keeps it, and you can unarchive it at any time</string>
+    <string name="statistics_no_let_go">Nothing stands out. As far as this app can tell, everything here earns its place.</string>
+    <string name="let_go_rated_low">You tend to rate outfits with it low (%1$d ratings).</string>
+    <string name="let_go_no_outfits">Nothing you own makes a good outfit with it. Others of its kind make about %1$d.</string>
+    <plurals name="let_go_few_outfits">
+        <item quantity="one">It makes %1$d good outfit with what you own. Others of its kind make about %2$d.</item>
+        <item quantity="other">It makes %1$d good outfits with what you own. Others of its kind make about %2$d.</item>
+    </plurals>
+    <string name="let_go_same_as">You also have this one:</string>
+    <string name="let_go_archive">Archive</string>
+    <string name="let_go_archive_named">Archive this: %1$s</string>
+    <string name="let_go_show_all">Show all %1$d</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>

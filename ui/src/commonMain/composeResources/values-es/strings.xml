@@ -334,6 +334,7 @@
     <string name="garment_delete_body">También se eliminan sus fotos y lo que la aplicación ha aprendido sobre con qué prendas combina. Los atuendos guardados que la usen la pierden, y un atuendo que se quede sin nada se elimina. Puedes deshacerlo durante unos segundos.</string>
     <string name="undo_garment_deleted">Prenda eliminada</string>
     <string name="undo_outfit_deleted">Atuendo eliminado</string>
+    <string name="undo_garment_archived">Prenda archivada</string>
     <string name="undo_action">Deshacer</string>
     <string name="background_removing">Trabajando en la foto…</string>
     <string name="background_remove">Quitar el fondo</string>
@@ -422,6 +423,23 @@
         <item quantity="many">%1$d conjuntos que hoy no puedes armar</item>
         <item quantity="other">%1$d conjuntos que hoy no puedes armar</item>
     </plurals>
+
+    <!-- Lo que podría irse. Ninguna frase puede decir "nunca te la pones": la
+         aplicación no lo sabe. -->
+    <string name="statistics_let_go">Lo que podría irse</string>
+    <string name="statistics_let_go_hint">Una prenda archivada se conserva, y puedes desarchivarla cuando quieras</string>
+    <string name="statistics_no_let_go">Nada llama la atención. Hasta donde esta aplicación puede saber, todo lo que hay aquí se gana su sitio.</string>
+    <string name="let_go_rated_low">Sueles puntuar bajo los atuendos que la llevan (%1$d puntuaciones).</string>
+    <string name="let_go_no_outfits">Nada de lo que tienes forma un buen atuendo con ella. Otras de su tipo forman unos %1$d.</string>
+    <plurals name="let_go_few_outfits">
+        <item quantity="one">Forma %1$d buen atuendo con lo que tienes. Otras de su tipo forman unos %2$d.</item>
+        <item quantity="many">Forma %1$d buenos atuendos con lo que tienes. Otras de su tipo forman unos %2$d.</item>
+        <item quantity="other">Forma %1$d buenos atuendos con lo que tienes. Otras de su tipo forman unos %2$d.</item>
+    </plurals>
+    <string name="let_go_same_as">También tienes esta:</string>
+    <string name="let_go_archive">Archivar</string>
+    <string name="let_go_archive_named">Archivar esta prenda: %1$s</string>
+    <string name="let_go_show_all">Mostrar las %1$d</string>
 
     <!-- Settings -->
     <string name="settings_title">Configuración</string>
