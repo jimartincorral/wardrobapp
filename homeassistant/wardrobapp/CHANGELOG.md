@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.12.0
+
+- **Outfits for today** open the home screen. Say whether it's cold, mild or
+  hot, and then whether it rains, and they change to suit: no more shorts with
+  a winter coat. You say it by hand: the app does not read the weather from
+  Home Assistant.
+- **Swap one piece** of an outfit idea and keep the rest: the arrows under a
+  garment trade it for the next best thing you own.
+- **What could go**, in Statistics: the garments you might not miss, because
+  the outfits they are in get low ratings, because hardly anything you own
+  goes with them, or because you have another just like it. Each says why, and
+  one tap archives it.
+- Adding several garments opens the full garment form for each photo, one
+  after another, instead of asking only for a category.
+- South of the equator, outfit ideas follow your season: no more coats
+  suggested in January in Buenos Aires or Sydney.
+- "What you are missing" and "Things you may own twice" in Statistics no
+  longer load forever on a wide window.
+- **Undo** is easy to see on the line that offers it.
+
 ## 0.11.0
 
 - **AI agents**: an agent on your home network, such as Claude Code, can use
