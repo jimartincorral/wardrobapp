@@ -102,6 +102,10 @@ class OutfitSuggestionsTest {
     /** A garment score with enough evidence behind it to be acted on. */
     private fun settled(score: Double, count: Int = 40) = LearnedScore(score, count)
 
+    /** And a garment the ratings have said this much about. */
+    private fun opinion(own: Double, count: Int = 40) =
+        GarmentOpinion(average = own, own = own, count = count, toldApart = true)
+
     @Test
     fun `an empty wardrobe suggests nothing`() {
         assertEquals(emptyList(), buildSuggestions(context(garments = emptyList())))
@@ -744,7 +748,7 @@ class OutfitSuggestionsTest {
     @Test
     fun `a garment rated well lifts the outfits it is in`() {
         val garments = listOf(garment("a", "tops"), garment("b", "bottoms"))
-        val liked = LearnedPreferences(garment = { id -> settled(1.0).takeIf { id == "a" } })
+        val liked = LearnedPreferences(garment = { id -> opinion(1.0).takeIf { id == "a" } })
 
         assertTrue(breakdownOf(garments, learned = liked).total > breakdownOf(garments).total)
     }
@@ -755,7 +759,7 @@ class OutfitSuggestionsTest {
         // combinations somebody has already been shown, so a garment you dislike
         // keeps coming up until every one of its pairings has been rated.
         val garments = listOf(garment("a", "tops"), garment("b", "bottoms"))
-        val disliked = LearnedPreferences(garment = { id -> settled(-1.0).takeIf { id == "a" } })
+        val disliked = LearnedPreferences(garment = { id -> opinion(-1.0).takeIf { id == "a" } })
 
         assertTrue(breakdownOf(garments, learned = disliked).total < breakdownOf(garments).total)
     }
@@ -765,8 +769,8 @@ class OutfitSuggestionsTest {
         // A single five-star outfit is not an aesthetic. The same score with one
         // rating behind it must move the total far less than with forty.
         val garments = listOf(garment("a", "tops"), garment("b", "bottoms"))
-        val fresh = LearnedPreferences(garment = { LearnedScore(1.0, count = 1) })
-        val settledLikes = LearnedPreferences(garment = { settled(1.0) })
+        val fresh = LearnedPreferences(garment = { opinion(1.0, count = 1) })
+        val settledLikes = LearnedPreferences(garment = { opinion(1.0) })
 
         val plain = breakdownOf(garments).total
         val afterOne = breakdownOf(garments, learned = fresh).total - plain
@@ -780,7 +784,7 @@ class OutfitSuggestionsTest {
     fun `a garment is not liked more for being in a bigger outfit`() {
         // Averaged, not summed: otherwise the term rewards outfits for having
         // more garments, which is a different judgement entirely.
-        val liked = LearnedPreferences(garment = { settled(1.0) })
+        val liked = LearnedPreferences(garment = { opinion(1.0) })
         val two = breakdownOf(listOf(garment("a", "tops"), garment("b", "bottoms")), learned = liked)
         val three = breakdownOf(
             listOf(garment("a", "tops"), garment("b", "bottoms"), garment("c", "shoes")),

@@ -680,12 +680,19 @@ private const val LOUD_COLOUR_PENALTY = 0.8
 /**
  * How much a garment's own record counts.
  *
- * Below the weight on a learned *pair* (3), because a pair is the more specific
- * claim: "these two work together" says more than "you tend to like this shirt".
- * Level with season and coherence, which is about right -- a signal that should
- * tilt a close call rather than decide one on its own.
+ * Level with a learned *pair*. It was a third of that while the record was the
+ * average of everything the garment had been in, and had to be: an opinion that
+ * was mostly about other garments should tilt a close call and no more. It is now
+ * the garment's own share (see GarmentOpinions.kt), which is both a surer claim
+ * and a smaller number, since the shares of an outfit add up to its rating where
+ * the averages each came to all of it.
+ *
+ * Three was tried against one and five, on made-up readers who rated what the
+ * engine gave them. One was barely better than what it replaced, and five not
+ * better than three by enough to be sure of. The old average at three was no
+ * better than at one, so it is the sharing out that does it and not the weight.
  */
-private const val GARMENT_AFFINITY_WEIGHT = 1.0
+private const val GARMENT_AFFINITY_WEIGHT = 3.0
 
 /**
  * How much the taste model's opinion counts.
@@ -779,7 +786,7 @@ private fun pickBestFit(
         // A garment's own record steers the build as well as the ranking: a
         // garment that keeps appearing in outfits rated badly should be reached
         // for less often, not merely scored down once it is already in.
-        val affinity = learned.garment(candidate.id)?.trusted ?: 0.0
+        val affinity = (learned.garment(candidate.id)?.trusted ?: 0.0) * GARMENT_AFFINITY_WEIGHT
 
         // Counted per garment already chosen, the way harmony is, so a candidate
         // that suits three of them beats one that suits one. Weighted a little

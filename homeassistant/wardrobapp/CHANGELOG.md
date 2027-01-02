@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.1
+
+- A low rating now counts against the garment you didn't like, and not
+  against everything worn with it, in outfit ideas and in **What could go**.
+  Ratings you have already given are worked out again too.
+
 ## 0.12.0
 
 - **Outfits for today** open the home screen. Say whether it's cold, mild or

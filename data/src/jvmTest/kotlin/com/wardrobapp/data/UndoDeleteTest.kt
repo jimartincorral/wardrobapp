@@ -46,8 +46,8 @@ class UndoDeleteTest {
         outfits.rate(ratingId = "r1", outfitId = "just-shirt", rating = 4, now = t1)
         outfits.rate(ratingId = "r2", outfitId = "work", rating = 5, now = t1)
         val scoresBefore = db.query("SELECT * FROM garment_pair_scores ORDER BY garment_id_a, garment_id_b")
-        val ownScoreBefore = db.query("SELECT * FROM garment_scores WHERE garment_id = 'shirt'")
-        assertTrue(scoresBefore.isNotEmpty() && ownScoreBefore.isNotEmpty(), "the ratings taught something to undo")
+        val opinionBefore = assertNotNull(OutfitQueries(db).learnedPreferences().garment("shirt"))
+        assertTrue(scoresBefore.isNotEmpty(), "the ratings taught something to undo")
 
         val deleted = assertNotNull(garments.remove("shirt", t2))
         assertEquals(listOf("shirt.jpg", "shirt_nobg.png"), deleted.photos)
@@ -67,7 +67,7 @@ class UndoDeleteTest {
         assertEquals(listOf("shirt"), OutfitQueries(db).outfit("just-shirt")!!.garmentIds)
         assertEquals(4, OutfitQueries(db).rating("just-shirt")?.rating, "the emptied outfit came back with its rating")
         assertEquals(scoresBefore, db.query("SELECT * FROM garment_pair_scores ORDER BY garment_id_a, garment_id_b"))
-        assertEquals(ownScoreBefore, db.query("SELECT * FROM garment_scores WHERE garment_id = 'shirt'"))
+        assertEquals(opinionBefore, OutfitQueries(db).learnedPreferences().garment("shirt"))
         assertEquals(emptyList(), db.query("SELECT * FROM deletions"), "nothing is remembered as deleted any more")
     }
 

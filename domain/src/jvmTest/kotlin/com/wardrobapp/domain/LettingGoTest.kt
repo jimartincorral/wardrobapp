@@ -44,12 +44,17 @@ class LettingGoTest {
         garment("shoes$i", "shoes", "Boots", c)
     }
 
-    private fun rated(vararg scores: Pair<String, LearnedScore>) =
-        LearnedPreferences(garment = { id -> scores.toMap()[id] })
+    private fun rated(vararg opinions: Pair<String, GarmentOpinion>) =
+        LearnedPreferences(garment = { id -> opinions.toMap()[id] })
 
-    /** What rating outfits with a garment in them one after another comes to. */
-    private fun ratings(vararg stars: Int): LearnedScore =
-        stars.fold(null as LearnedScore?) { score, rating -> foldRatingIntoScore(score, rating) }!!
+    /**
+     * What the ratings of the outfits a garment was in come to, when none of it
+     * was down to anything else in them.
+     */
+    private fun ratings(vararg stars: Int): GarmentOpinion {
+        val average = stars.map { normalizeRating(it) }.average()
+        return GarmentOpinion(average = average, own = average, count = stars.size, toldApart = true)
+    }
 
     private fun letGo(
         garments: List<Garment>,
@@ -77,11 +82,32 @@ class LettingGoTest {
 
     @Test
     fun `one bad evening is not a verdict`() {
-        // Every garment in an outfit takes its rating, so these are what most of
-        // a wardrobe looks like after somebody has rated a handful of outfits.
+        // What most of a wardrobe looks like after somebody has rated a handful
+        // of outfits.
         assertEquals(emptyList(), letGo(wardrobe, rated("top1" to ratings(1))))
         assertEquals(emptyList(), letGo(wardrobe, rated("top1" to ratings(1, 1))))
-        assertEquals(emptyList(), letGo(wardrobe, rated("top1" to ratings(3, 3, 1))))
+        assertEquals(emptyList(), letGo(wardrobe, rated("top1" to ratings(3, 3, 3, 1))))
+    }
+
+    @Test
+    fun `a garment is not blamed for the company it keeps`() {
+        // Low ratings, and most of them somebody else's doing.
+        val excused = ratings(1, 1, 2).copy(own = -0.2)
+        assertEquals(emptyList(), letGo(wardrobe, rated("top1" to excused)))
+
+        // Every outfit it was in was also the other one's, so one of the two is
+        // disliked and nothing says which.
+        val inseparable = ratings(1, 1, 1).copy(own = -0.6, toldApart = false)
+        assertEquals(emptyList(), letGo(wardrobe, rated("top1" to inseparable, "bottom1" to inseparable)))
+    }
+
+    @Test
+    fun `nothing is said to be rated low that was not`() {
+        // It brought five-star outfits down to three. That is worth knowing when
+        // suggesting one, and is not what the list would be saying.
+        val dragging = ratings(3, 3, 3).copy(own = -0.5)
+
+        assertEquals(emptyList(), letGo(wardrobe, rated("top1" to dragging)))
     }
 
     // ---- hardly any outfits -------------------------------------------------
@@ -229,6 +255,11 @@ class LettingGoTest {
         val twins = listOf(garment("new", "tops", "Polo"), garment("old", "tops", "Polo"))
         val both = rated("new" to ratings(5, 5, 5), "old" to ratings(4, 4, 4))
         assertEquals(emptyList(), letGo(twins, both))
+
+        // Nor is one with little of the credit, in a wardrobe where everything
+        // does well: a fifth each is what five liked garments come to.
+        val sharing = ratings(5, 5, 5).copy(own = 0.2)
+        assertEquals(emptyList(), letGo(twins, rated("new" to sharing, "old" to sharing)))
 
         val heels = garment("heels", "shoes", "Heels")
         assertEquals(emptyList(), letGo(wardrobe + heels, rated("heels" to ratings(5, 4, 5))))

@@ -9,10 +9,11 @@ package com.wardrobapp.domain
  * something about the *kind* of colour pairing the outfit was built on, which is
  * how a hardcoded aesthetic becomes somebody's own.
  *
- * All three signals share one arithmetic, deliberately: an exponential moving
- * average over ratings normalised to -1..+1, with a count of how much evidence is
- * behind it. Three learning rules would be three things to get wrong, and the
- * one that already existed for pairs was the one worth keeping.
+ * The pair and the colours share one arithmetic, deliberately: an exponential
+ * moving average over ratings normalised to -1..+1, with a count of how much
+ * evidence is behind it. The garment had it too, and it was the wrong one there:
+ * an average cannot tell the garment a rating was about from the four that
+ * happened to be worn with it. See GarmentOpinions.kt for what it has instead.
  *
  * Nothing here decides how much to trust what it has learned. That is
  * [learningConfidence], and it is the difference between a suggestion engine that
@@ -103,8 +104,8 @@ fun foldRatingIntoScore(
  * existed.
  */
 data class LearnedPreferences(
-    /** How a garment itself has been rated, whatever it was worn with. */
-    val garment: (String) -> LearnedScore? = { null },
+    /** What ratings say about a garment itself, whatever it was worn with. */
+    val garment: (String) -> GarmentOpinion? = { null },
     /** How outfits built on a kind of colour pairing have been rated. */
     val colorRelationship: (ColorRelationship) -> LearnedScore? = { null },
 ) {

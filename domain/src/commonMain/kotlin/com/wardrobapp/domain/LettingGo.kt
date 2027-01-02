@@ -47,22 +47,48 @@ import kotlinx.serialization.Serializable
  * How many times a garment has to have been rated before the ratings are held
  * for or against it.
  *
- * Every garment in an outfit is taught by that outfit's rating, so one bad
- * outfit marks five garments, four of which may have done nothing wrong. Three is
- * where that starts to come apart: the same shirt in three outfits somebody did
- * not like is a pattern, and it is still few enough to reach in an evening.
+ * One bad outfit says something about five garments and not which of them it was
+ * about. Three is where that starts to come apart: the same shirt in three
+ * outfits somebody did not like is a pattern, and it is still few enough to reach
+ * in an evening.
  */
 private const val RATINGS_TO_JUDGE_BY = 3
 
 /**
- * How far from indifferent a garment's record has to be to count as an opinion.
+ * How far from indifferent a garment's ratings have to be to count as an opinion,
+ * on the scale where 3 stars is 0 and each star is a half.
  *
- * On the scale ratings are learned on, where 3 stars is 0, three ratings in a row
- * of 2 stars come to just past this. One rating of 1 star after two threes comes
- * to 0.3, and does not: that is one bad evening, and the newest rating weighs the
- * most. The same distance the other way, three fours, is a garment somebody likes.
+ * Two threes and a one come to just past this by themselves, and are kept under
+ * it by what the rest of each outfit answers for. Over made-up readers whose
+ * dislikes were known, twenty ratings find between two and four in five of those,
+ * depending on how they rate, and accuse at worst one garment in forty wrongly.
+ * 0.45 accuses hardly anything, and finds a good deal less.
  */
 private const val OPINION = 0.32
+
+/**
+ * Whether a garment is why the outfits it was in got rated low.
+ *
+ * All three, because all three are in the sentence the list puts beside it. Its
+ * outfits were rated low, or "you tend to rate outfits with it low" is not true;
+ * a garment can drag three-star outfits down from five and still not be in any
+ * low ones. It is what was low about them, and not the jacket it was always
+ * under. And the ratings can say so: where two garments have only ever been rated
+ * together it is one of them, or both, and saying nothing until they have been
+ * apart beats accusing the wrong one.
+ */
+private fun GarmentOpinion.isWhatWasDisliked(): Boolean =
+    count >= RATINGS_TO_JUDGE_BY && average <= -OPINION && own <= -OPINION && toldApart
+
+/**
+ * Whether the outfits a garment is in get rated well.
+ *
+ * By their ratings as given and not by its own share of them, unlike the above.
+ * Nobody is being accused of anything: somebody who rates everything they wear
+ * five stars likes all of it, and five garments with a fifth of the credit each
+ * would come out as five garments nobody had an opinion on.
+ */
+private fun GarmentOpinion.isWorthKeeping(): Boolean = count >= RATINGS_TO_JUDGE_BY && average >= OPINION
 
 /** How many outfits is next to none, in a wardrobe of any size. */
 private const val HARDLY_ANY = 2
@@ -285,14 +311,12 @@ fun couldLetGo(
         group.garments.filter { it.id != keep.id }.map { it.id to keep }
     }.toMap()
 
-    fun record(garment: Garment) = learned.garment(garment.id)?.takeIf { it.count >= RATINGS_TO_JUDGE_BY }
-
     return worn
-        .filterNot { garment -> record(garment).let { it != null && it.score >= OPINION } }
+        .filterNot { learned.garment(it.id)?.isWorthKeeping() == true }
         .map { garment ->
             LetGoCandidate(
                 garment = garment,
-                ratedLowOver = record(garment)?.takeIf { it.score <= -OPINION }?.count,
+                ratedLowOver = learned.garment(garment.id)?.takeIf { it.isWhatWasDisliked() }?.count,
                 hardlyAnyOutfits = hardlyAny[garment.id],
                 sameAs = keptInstead[garment.id],
             )
@@ -306,7 +330,7 @@ fun couldLetGo(
             // on purpose. Stable after that, so the list does not reshuffle
             // itself between one visit and the next.
             compareByDescending<LetGoCandidate> { it.against }
-                .thenBy { if (it.ratedLowOver != null) record(it.garment)?.score ?: 0.0 else 0.0 }
+                .thenBy { if (it.ratedLowOver != null) learned.garment(it.garment.id)?.own ?: 0.0 else 0.0 }
                 .thenBy { it.hardlyAnyOutfits?.count ?: Int.MAX_VALUE },
         )
 }

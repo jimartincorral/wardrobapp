@@ -6,6 +6,7 @@ import com.wardrobapp.domain.OutfitReason
 import com.wardrobapp.domain.PhantomGarment
 import com.wardrobapp.domain.Season
 import com.wardrobapp.domain.RatedExample
+import com.wardrobapp.domain.RatedOutfit
 import com.wardrobapp.domain.StyleLookup
 import com.wardrobapp.domain.SuggestionContext
 import com.wardrobapp.domain.SuggestionPreferences
@@ -189,7 +190,7 @@ class Suggestions(
         return SuggestionContext(
             garments = pool,
             getPairScore = outfits.pairScores(),
-            learned = outfits.learnedPreferences(),
+            learned = outfits.learnedPreferences(history),
             currentSeason = currentSeason,
             random = random,
             taste = tasteModel(history),

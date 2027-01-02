@@ -162,10 +162,10 @@ class GarmentWrites(private val driver: SqlDriver) {
      * null when there is no such garment. See RecentlyDeleted for the shape
      * of this, and why the rows are kept raw.
      *
-     * The learned scores go with it: its pair scores, and its own. A row
-     * keyed on a garment that no longer exists is one nothing will ever ask
-     * about again, and a backup should not carry it forever. They come back
-     * with an undo, so a garment put back has not forgotten what it goes with.
+     * Its learned pair scores go with it. A row keyed on a garment that no
+     * longer exists is one nothing will ever ask about again, and a backup
+     * should not carry it forever. They come back with an undo, so a garment
+     * put back has not forgotten what it goes with.
      */
     fun remove(id: String, now: String): DeletedGarment? = driver.transaction {
         val garment = driver.row("garments", id) ?: return@transaction null
@@ -179,18 +179,16 @@ class GarmentWrites(private val driver: SqlDriver) {
             "SELECT * FROM garment_pair_scores WHERE garment_id_a = ? OR garment_id_b = ?",
             listOf(id, id),
         )
-        val scores = driver.query("SELECT * FROM garment_scores WHERE garment_id = ?", listOf(id))
 
         driver.execute("DELETE FROM garments WHERE id = ?", listOf(id))
         driver.execute(
             "DELETE FROM garment_pair_scores WHERE garment_id_a = ? OR garment_id_b = ?",
             listOf(id, id),
         )
-        driver.execute("DELETE FROM garment_scores WHERE garment_id = ?", listOf(id))
         val outfits = OutfitWrites(driver).removeGarment(id, now)
         recordDeletion(driver, DeletionKind.GARMENT, id, now)
 
-        DeletedGarment(id, photos, garment, pairScores, scores, outfits)
+        DeletedGarment(id, photos, garment, pairScores, outfits)
     }
 
     /**
@@ -206,7 +204,6 @@ class GarmentWrites(private val driver: SqlDriver) {
     fun restore(deleted: DeletedGarment, now: String) = driver.transaction {
         driver.putRow("garments", deleted.garment, "updated_at" to now)
         for (row in deleted.pairScores) driver.putRow("garment_pair_scores", row)
-        for (row in deleted.scores) driver.putRow("garment_scores", row)
         driver.execute("DELETE FROM deletions WHERE kind = ? AND id = ?", listOf(DeletionKind.GARMENT.storedName, deleted.id))
         OutfitWrites(driver).restoreAfterGarment(deleted.outfits, now)
     }

@@ -174,7 +174,6 @@ class SyncStore(private val driver: SqlDriver) {
                         "DELETE FROM garment_pair_scores WHERE garment_id_a = ? OR garment_id_b = ?",
                         listOf(removed.id, removed.id),
                     )
-                    driver.execute("DELETE FROM garment_scores WHERE garment_id = ?", listOf(removed.id))
                 }
                 DeletionKind.OUTFIT -> {
                     driver.execute("DELETE FROM outfit_ratings WHERE outfit_id = ?", listOf(removed.id))
